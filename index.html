@@ -67,7 +67,7 @@ function connect(){
   }
 }
 // Format lagu: baris kosong memisahkan bagian; chord ditulis [G] di depan suku kata.
-const parts=t=>t.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+const parts=t=>t.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).flatMap(b=>{if(b.startsWith("@"))return[b];const l=b.split("\n"),head=l[0].startsWith("#")?l.shift():"",n=+S.tg?.lines||2,o=[];for(let i=0;i<l.length;i+=n)o.push(l.slice(i,i+n).join("\n"));if(head)o[0]=head+"\n"+(o[0]||"");return o});
 const lyric=t=>t.replace(/\[[^\]]*\]/g,"").replace(/^#.*\n?/,"");
 const label=(t,i)=>t.startsWith("#")?t.split("\n")[0].slice(1).trim():"Bagian "+(i+1);
 const N=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"], F={Db:"C#",Eb:"D#",Gb:"F#",Ab:"G#",Bb:"A#"};
@@ -734,4 +734,63 @@ if(view==="op"){operator();setInterval(devPaint,3000)}
 #a6 .db{display:block}.di{width:30px;height:30px;flex:none;border-radius:6px;background:#eef3ff;color:#2864cc;display:flex;align-items:center;justify-content:center}.di svg{width:16px;height:16px}.di.hi{background:#0f766e;color:#fff}#a6 .di.hi{background:#1466ad}
 .dvc{min-height:46px;box-sizing:border-box;display:flex;align-items:center;gap:10px;border:1px solid #383838;border-radius:4px;padding:8px 10px;margin-bottom:4px}.dn{flex:1;min-width:0}.dn b{display:block;font-size:12.5px}.dn small{font-size:11px;opacity:.7}
 .dt{width:8px;height:8px;border-radius:4px;background:#cbd5e1;flex:none}.dt.g{background:#22c55e}.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px;font-size:12.5px}
+</style>
+
+<script>
+const THEMES=[["Malam","#13294f","#fff"],["Laut","#0d5a8c","#fff"],["Hangat","#532c22","#fff"],["Terang","#f6f1e8","#111"],["Hitam","#000000","#fff"]];
+const FONTS=["Bawaan Studio","Inter","Source Sans 3","Nunito","Mulish","Barlow","Work Sans","Crimson Text","Spectral","Playfair Display","PT Serif"];
+const ANIM={"Fade lembut":[{opacity:0},{opacity:1}],"Geser naik":[{opacity:0,transform:"translateY(30px)"},{opacity:1,transform:"none"}],"Perbesar":[{opacity:0,transform:"scale(.9)"},{opacity:1,transform:"none"}],"Tanpa animasi":[{},{}]};
+document.head.insertAdjacentHTML("beforeend",`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${FONTS.slice(1).map(f=>"family="+f.replace(/ /g,"+")+":wght@400;700").join("&")}&display=swap">`);
+const tg=()=>S.tg||(S.tg={});
+const theme=()=>THEMES.find(t=>t[0]===tg().theme)||THEMES[0];
+function pickFile(accept,done){const i=document.createElement("input");i.type="file";i.accept=accept;i.onchange=async()=>{const f=i.files[0];if(!f)return;
+  if(sb&&user){if(f.size>50*1024*1024)return alert("Lebih dari 50 MB");const path=`${user.id}/${crypto.randomUUID()}.${f.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")}`,bk=sb.storage.from("media"),{error}=await bk.upload(path,f,{contentType:f.type||"application/octet-stream"});
+    if(error)return alert("Gagal diunggah: "+error.message);done(bk.getPublicUrl(path).data.publicUrl)}
+  else{if(f.size>1024*1024)return alert("Tanpa login, maksimal 1 MB. Masuk dengan Google untuk berkas besar.");const r=new FileReader();r.onload=()=>done(r.result);r.readAsDataURL(f)}};i.click()}
+function globalPanel(){const box=$("#a2>div");if(!box||box.querySelector(".tgx"))return;const t=tg(),th=theme(),ic=n=>`<i data-lucide="${n}"></i>`,pro='<u>PRO</u>';
+  const opt=(list,cur)=>list.map(([v,l])=>`<option value="${esc(v)}" ${String(cur)===String(v)?"selected":""}>${esc(l)}</option>`).join("");
+  box.innerHTML=`<div class="tgx"><h5><span class="di hi">${ic("monitor")}</span>Layar proyektor</h5><h6>TEMA</h6><div class="tg-th">${THEMES.map(([n,c])=>`<button data-th="${n}" class="${n===th[0]?"sel":""}"><s style="background:${c}">${n===th[0]?"✓":""}</s>${n}</button>`).join("")}</div>
+  <h6>LATAR</h6><div class="tg-pv" style="background:${S.bgi?`center/cover url('${encodeURI(S.bgi)}')`:th[1]};color:${th[2]}">${t.bgv?"VIDEO":t.move?"BERGERAK":S.bgi?"":"WARNA TEMA"}</div>
+  <div class="tg-bk">${[["img","image","Gambar",pro],["vid","video","Video",pro],["move","loader","Bergerak",""]].map(([k,i,l,p])=>`<button data-g="${k}">${p}<span>${ic(i)}</span>${l}</button>`).join("")}</div>
+  <h6>LOGO GEREJA</h6><div class="tg-lg">${t.logo?`<img src="${esc(t.logo)}">`:"<em>TANPA LOGO</em>"}<button data-g="logo">${pro}${ic("upload")} ${t.logo?"Hapus logo":"Unggah logo"}</button></div>
+  <h5><span class="di or">T</span>Teks lirik</h5><h6>JENIS HURUF LIRIK</h6><select data-s="font">${opt([...FONTS,...(t.own?["Huruf sendiri"]:[])].map(f=>[f,f]),t.font||FONTS[0])}</select><button class="wide" data-g="own">Huruf sendiri ${pro}</button>
+  <h6>ANIMASI TEKS</h6><div class="tg-an"><span class="tg-sm">Kasih-Mu<br>ya Tuhan</span><span><b>${t.anim||"Fade lembut"}</b><small>Kecepatan 1×</small></span><button data-g="anim">Ganti ›</button></div>
+  <h6>UKURAN LIRIK</h6><div class="tg-rg"><input type="range" min="-4" max="6" value="${t.size||0}" data-s="size"><b>${t.size||0}</b></div>
+  <h6>BARIS PER SLIDE</h6><select data-s="lines">${opt([2,3,4,6,8].map(n=>[n,n+" baris"]),t.lines||2)}</select></div>`;
+  box.querySelector("[data-s=size]").oninput=e=>e.target.nextElementSibling.textContent=e.target.value;
+  box.querySelectorAll("[data-s]").forEach(e=>e.onchange=()=>{tg()[e.dataset.s]=e.value;up()});
+  box.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{tg().theme=b.dataset.th;S.bg=theme()[1];S.bgi="";tg().bgv="";tg().move=false;up()});
+  box.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const k=b.dataset.g,t=tg();
+    if(k==="img")pickFile("image/*",u=>{S.bgi=u;t.bgv="";t.move=false;up()});
+    if(k==="vid")pickFile("video/mp4,video/webm",u=>{t.bgv=u;S.bgi="";t.move=false;up()});
+    if(k==="move"){t.move=!t.move;S.bgi="";t.bgv="";up()}
+    if(k==="logo"){if(t.logo){t.logo="";up()}else pickFile("image/*",u=>{t.logo=u;up()})}
+    if(k==="own")pickFile(".woff,.woff2,.ttf,.otf",u=>{t.own=u;t.font="Huruf sendiri";up()});
+    if(k==="anim"){const n=Object.keys(ANIM);t.anim=n[(n.indexOf(t.anim||n[0])+1)%n.length];up()}});
+  window.lucide?.createIcons()}
+function groupDevices(){const a=$("#a1");if(!a||$("#prk"))return;a.insertAdjacentHTML("beforebegin",`<details class="acc" id="prk" ${open_.prk||open_.a1?"open":""}><summary><i data-lucide="monitor-smartphone"></i><b>Perangkat</b><span class="ex">${["proyektor","musik"].filter(on_).join(", ")||"belum ada"}</span><i data-lucide="chevron-right"></i></summary><div></div></details>`);
+  const p=$("#prk");p.ontoggle=()=>open_.prk=p.open;p.lastElementChild.append(a,...["#a7","#a6"].map(s=>$(s)).filter(Boolean));window.lucide?.createIcons()}
+const opT=operator;operator=function(){const y=$(".R")?.scrollTop||0;opT();groupDevices();globalPanel();if($(".R"))$(".R").scrollTop=y};
+let lastTxt,fontUrl;
+const rT=render;render=function(){rT();const el=$(".full");if(view!=="proyektor"||!el||S.black)return;const t=tg(),th=theme(),txt=liveText();
+  el.style.backgroundColor=th[1];el.style.color=th[2];el.style.fontSize=5*(1+(+t.size||0)/10)+"vw";
+  if(t.own&&t.own!==fontUrl){fontUrl=t.own;new FontFace("Huruf sendiri",`url("${t.own}")`).load().then(f=>document.fonts.add(f)).catch(()=>{})}
+  if(t.font&&t.font!==FONTS[0])el.style.fontFamily=`"${t.font}",system-ui`;
+  if(el.childNodes.length===1&&el.firstChild.nodeType===3){const s=document.createElement("span");s.append(el.firstChild);el.append(s);if(txt!==lastTxt)s.animate(ANIM[t.anim]||ANIM["Fade lembut"],500)}lastTxt=txt;
+  el.style.isolation="isolate";
+  if(t.move){el.style.background=`linear-gradient(120deg,${th[1]},#3b6ea8,${th[1]}) 0 0/300% 300%`;const an=el.animate([{backgroundPosition:"0% 50%"},{backgroundPosition:"100% 50%"}],{duration:12000,iterations:Infinity,direction:"alternate"});an.currentTime=Date.now()%24000}
+  if(t.bgv){const v=document.createElement("video");v.src=t.bgv;v.autoplay=v.loop=v.muted=true;v.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1";el.prepend(v)}
+  if(t.logo){const i=document.createElement("img");i.src=t.logo;i.style.cssText="position:absolute;right:3%;top:4%;max-width:12%;max-height:14%";el.append(i)}};
+if(view==="op")operator();else if(view==="proyektor")render();
+</script>
+<style>
+#prk>div{display:block;padding:0 0 8px}
+.tgx{width:100%;background:#242427;border-radius:4px;padding:10px;box-sizing:border-box}.tgx h5{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-size:13px}.tgx h5:first-child{margin-top:0}.tgx h6{margin:12px 0 6px;font-size:11px}.tgx .di.hi{background:#1466ad}.tgx .di.or{background:#d9601f;color:#fff}
+.tgx button{position:relative}.tgx .tg-th button,.tgx .tg-bk button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.tgx .tg-th s{width:100%}.tgx u{position:absolute;right:-2px;top:-8px;text-decoration:none;font:700 9px system-ui;background:#3b2a5c;color:#cdb4ff;border-radius:3px;padding:1px 5px}
+.tg-th,.tg-bk{display:grid;gap:4px}.tg-th{grid-template-columns:repeat(5,1fr)}.tg-bk{grid-template-columns:repeat(3,1fr);margin-top:8px}.tg-th button{padding:6px 2px;font-size:10px}.tg-th button.sel{border-color:#cfe0ff}.tg-th s{text-decoration:none;display:block;height:26px;border-radius:3px;margin-bottom:4px;font-style:normal;line-height:26px;color:#8ab8ff}
+.tg-pv{aspect-ratio:16/9;border-radius:4px;display:flex;align-items:center;justify-content:center;font:700 11px system-ui}.tgx .tg-bk button span{width:100%;display:flex;justify-content:center;margin-bottom:4px}.tg-bk svg,.tg-lg svg{width:16px;height:16px}
+.tg-lg{display:flex;align-items:center;gap:8px}.tg-lg em,.tg-lg img{width:86px;height:46px;object-fit:contain;background:#333;border-radius:4px;display:flex;align-items:center;justify-content:center;font:700 10px system-ui}.tg-lg button{flex:1}
+.tgx select,.tgx .wide{width:100%;box-sizing:border-box}.tgx .wide{margin-top:6px}
+.tg-an{display:flex;align-items:center;gap:8px;border:1px solid #383838;border-radius:4px;padding:6px}.tg-an .tg-sm{background:#13294f;color:#fff;border-radius:3px;font:700 9px system-ui;text-align:center;padding:14px 10px}.tg-an span:nth-child(2){flex:1;font-size:12px}.tg-an small{display:block;opacity:.7}
+.tg-rg{display:flex;gap:8px;align-items:center}.tg-rg input{flex:1}
 </style>
