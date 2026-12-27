@@ -487,7 +487,7 @@ A.pref=(tab="Ruang kerja")=>{let h="";if(tab==="Ruang kerja")h=`<p>Simpan warna,
   if(tab==="Notifikasi")h=`<p><button data-nc>Bersihkan</button></p>${notes.map(n=>`<div class="kv">${esc(n)}</div>`).join("")||"<p>Belum ada notifikasi.</p>"}`;
   if(tab==="Operator")h=`<p><button data-hp>Panduan dan pintasan</button></p><p><label><input type="checkbox" data-c="hc" ${cfg.hc?"checked":""}> Kontras tinggi</label></p><p><label><input type="checkbox" data-c="calm" ${cfg.calm?"checked":""}> Kurangi gerakan panel</label></p>`;
   const d=win("Preferensi operator",`<div class="tabs">${["Ruang kerja","Pintasan","Notifikasi","Operator"].map(t=>`<button data-t="${t}" class="${t===tab?"p":""}">${t}</button>`).join("")}</div>${h}`,460);
-  on(d,"[data-t]",e=>A.pref(e.dataset.t));on(d,"[data-nc]",()=>{notes.length=0;A.pref(tab)});on(d,"[data-hp]",()=>A.help());
+  on(d,"[data-tab]",e=>A.pref(e.dataset.tab));on(d,"[data-nc]",()=>{notes.length=0;A.pref(tab)});on(d,"[data-hp]",()=>A.help());
   on(d,"[data-ps]",()=>{const n=d.querySelector("[data-n]").value.trim();if(n){save("preset",[...load("preset",[]),{n,c:{warna:cfg.warna,zoom:cfg.zoom,l:cfg.l,r:cfg.r}}]);A.pref(tab)}});
   on(d,"[data-pp]",e=>{Object.assign(cfg,load("preset",[])[e.dataset.pp].c);look()});
   d.onchange=e=>{const t=e.target.dataset;if(t.k2){if(Object.entries(cfg.k).some(([k,v])=>k!==t.k2&&v===e.target.value)){alert("Huruf sudah dipakai");return A.pref(tab)}cfg.k[t.k2]=e.target.value}if(t.c)cfg[t.c]=e.target.checked;look()}};
@@ -660,4 +660,39 @@ setPer=function(){cfg.pi=cfg.pi||{};let cur="Lagu";const ic=n=>`<i data-lucide="
   d.onchange=e=>{const t=e.target;if("f"in t.dataset){cfg.follow=t.checked;persist();return operator()}if(t.dataset.s){const l=catPanels(cur);set(t.checked?[...l,t.dataset.s]:l.filter(x=>x!==t.dataset.s))}};
   d.onclick=e=>{const b=e.target.closest("button");if(!b||!b.closest(".mb"))return;if(b.dataset.c){cur=b.dataset.c;d.querySelector(".pil").scrollTop=0;return draw()}if(b.dataset.m){const n=b.closest(".pr").dataset.n;move(n,catPanels(cur).indexOf(n)+ +b.dataset.m)}if("def"in b.dataset){delete cfg.pi[cur];persist();draw();operator()}if("ok"in b.dataset)d.close()};
   let drag;d.ondragstart=e=>drag=e.target.closest(".pr")?.dataset.n;d.ondragover=e=>e.preventDefault();d.ondrop=e=>{e.preventDefault();const n=e.target.closest(".pr")?.dataset.n;if(n&&drag)move(drag,catPanels(cur).indexOf(n))};draw()};
+</script>
+<style>
+dialog.po{width:459px;max-width:95vw;height:fit-content;background:#1f1f1f;border-color:#555;font-size:13px}dialog.po .mh{background:none;padding:14px 17px 0;align-items:center}dialog.po .mh h2{font-size:17px;margin:0}dialog.po .mb{padding:8px 18px 20px}
+.pt{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #3a3a3e;margin-bottom:14px}dialog.po .pt button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;font-weight:600;padding:11px 4px}dialog.po .pt button.p{color:#9cc8ff;border-bottom-color:#2864cc;background:none}
+.po h4{margin:14px 0 6px;font-size:13px}.po label{display:block;margin:8px 0}.po input[type=checkbox]{width:auto}.po .sp{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0}.po select{width:203px}.nt{border-top:1px solid #3a3a3e;padding:9px 0;white-space:pre-line}.nt::first-line{color:#9cc8ff;font-weight:700;font-size:11px}
+#simtag{position:fixed;left:50%;top:4px;transform:translateX(-50%);background:#b45309;color:#fff;padding:3px 14px;border-radius:12px;z-index:8;font:700 12px system-ui}
+</style><script>
+const clock=()=>new Date().toLocaleTimeString("id-ID");
+notes.unshift=function(m){Array.prototype.unshift.call(this,`Info · ${clock()}\n${m}`);this.length=Math.min(this.length,50)};
+const stepN=step;step=function(d){const a=slides(),i=a.findIndex(y=>y.s===S.live?.s&&y.p===S.live?.p);if(d<0&&i<=0)notes.unshift("Sudah slide pertama.");if(d>0&&i===a.length-1&&a.length)notes.unshift("Sudah slide terakhir.");stepN(d)};
+let realSend=null;
+function sim(on){if(on&&!realSend){realSend=send;send=m=>{if(m.type!=="state")realSend(m)};document.body.insertAdjacentHTML("beforeend",'<div id="simtag">SIMULASI: tidak dikirim ke layar · <u>berhenti</u></div>');$("#simtag").onclick=()=>sim(false);notes.unshift("Simulasi dimulai.")}
+  else if(!on&&realSend){send=realSend;realSend=null;$("#simtag")?.remove();notes.unshift("Simulasi selesai.");send({type:"state",S})}}
+const DEF={blank:"b",cam:"k",hide:"h",go:"",prev:"",next:""};cfg.k={...DEF,...cfg.k};
+const KEYS=[["blank","Blank / Pulihkan"],["cam","Kamera"],["hide","Sembunyikan teks"],["go","Tayangkan"],["prev","Slide sebelumnya"],["next","Slide berikutnya"]];
+const prefs=()=>({k:cfg.k,hc:cfg.hc,calm:cfg.calm});
+A.pref=function(tab="Ruang kerja"){const keep=["warna","zoom","l","r","bar","dark","perf","po","hid","pi","follow"];let h="";
+  if(tab==="Ruang kerja")h=`<p>Simpan susunan panel, skala, tema, dan kinerja di perangkat ini. Tidak mengubah layar jemaat.</p><b>Nama preset</b><p class="sp"><input data-n placeholder="Misalnya: Operator, Laptop kecil"><button class="p" data-ps>Simpan</button></p>${load("preset",[]).map((x,i)=>`<p class="sp"><b>${esc(x.n)}</b><span><button data-pp="${i}">Pakai</button> <button data-pd="${i}">Hapus</button></span></p>`).join("")||"<p>Belum ada preset di perangkat ini.</p>"}`;
+  if(tab==="Pintasan")h=`<p>Enter dan panah tetap berfungsi. Huruf di bawah adalah tombol tambahan.</p>${KEYS.map(([k,t])=>`<div class="sp"><b>${t}</b><select data-k2="${k}">${["",..."bhkmnpqvxz"].map(c=>`<option value="${c}" ${cfg.k[k]===c?"selected":""}>${c?c.toUpperCase():"Tanpa tambahan"}</option>`).join("")}</select></div>`).join("")}<p class="sp"><button data-kd>Kembalikan bawaan</button><button class="p" data-ks>Simpan</button></p>`;
+  if(tab==="Notifikasi")h=`<div class="sp"><span>50 notifikasi terakhir di tab sesi ini</span><button data-nc>Bersihkan</button></div>${notes.map(n=>`<div class="nt">${esc(n)}</div>`).join("")||'<div class="nt">Belum ada notifikasi.</div>'}`;
+  if(tab==="Operator")h=`<h4>Latihan &amp; bantuan</h4><button class="p" data-sim>${realSend?"Hentikan simulasi":"Simulasi"}</button> <button data-guide>Panduan</button> <button data-keys>Pintasan (?)</button><h4>Aksesibilitas</h4><label><input type="checkbox" data-c="hc" ${cfg.hc?"checked":""}> Kontras tinggi</label><label><input type="checkbox" data-c="calm" ${cfg.calm?"checked":""}> Kurangi gerakan panel</label><h4>Sinkronisasi akun</h4><p>Pintasan dan aksesibilitas. Simpan mengganti salinan akun, ambil mengganti setelan perangkat ini. Skala dan tata letak tetap lokal.</p><button data-up>Simpan ke akun</button> <button data-down>Ambil dari akun</button>`;
+  const d=win("Preferensi operator",`<div class="pt">${["Ruang kerja","Pintasan","Notifikasi","Operator"].map(t=>`<button data-tab="${t}" class="${t===tab?"p":""}">${t}</button>`).join("")}</div>${h}`,459);d.classList.add("po");
+  on(d,"[data-tab]",e=>A.pref(e.dataset.tab));on(d,"[data-nc]",()=>{notes.length=0;A.pref(tab)});
+  on(d,"[data-ps]",()=>{const n=d.querySelector("[data-n]").value.trim();if(!n)return;save("preset",[...load("preset",[]).filter(x=>x.n!==n),{n,c:structuredClone(Object.fromEntries(keep.map(k=>[k,cfg[k]])))}]);A.pref(tab)});
+  on(d,"[data-pp]",e=>{Object.assign(cfg,structuredClone(load("preset",[])[e.dataset.pp].c));persist();d.close();operator()});
+  on(d,"[data-pd]",e=>{save("preset",load("preset",[]).filter((_,i)=>i!=e.dataset.pd));A.pref(tab)});
+  on(d,"[data-ks]",()=>{const k={};d.querySelectorAll("[data-k2]").forEach(s=>k[s.dataset.k2]=s.value);const used=Object.values(k).filter(Boolean);if(new Set(used).size<used.length)return alert("Satu huruf tidak boleh dipakai dua kali");cfg.k=k;persist();d.close()});
+  on(d,"[data-kd]",()=>{cfg.k={...DEF};persist();A.pref(tab)});
+  on(d,"[data-sim]",()=>{sim(!realSend);d.close()});on(d,"[data-guide]",()=>{d.close();guide()});on(d,"[data-keys]",()=>{d.close();A.help()});
+  on(d,"[data-up]",async()=>{if(!sb||!user)return alert("Masuk dulu dengan Google");const{error}=await sb.auth.updateUser({data:{prefs:prefs()}});alert(error?"Gagal: "+error.message:"Tersimpan di akun")});
+  on(d,"[data-down]",async()=>{if(!sb||!user)return alert("Masuk dulu dengan Google");const{data,error}=await sb.auth.getUser(),p=data?.user?.user_metadata?.prefs;if(error||!p)return alert("Belum ada salinan di akun");Object.assign(cfg,p);look();persist();A.pref(tab)});
+  d.onchange=e=>{const c=e.target.dataset.c;if(c){cfg[c]=e.target.checked;look()}}};
+function guide(){const d=win("Panduan operator",["Tambah item lewat tombol + atau kotak di kiri bawah.","Buka tautan Proyektor di komputer layar, lalu pastikan statusnya Terhubung.","Klik slide untuk preview, tekan Enter untuk menayangkan.","Panah pindah slide. B mengosongkan layar.","Latih dulu dengan Simulasi sebelum ibadah."].map((x,i)=>`<p>${i+1}. ${x}</p>`).join(""),459);d.classList.add("po")}
+A.notif=()=>A.pref("Notifikasi");
+addEventListener("keydown",e=>{if(view==="op"&&e.key==="?"&&!$("dialog[open]")&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))A.help()});
 </script>
