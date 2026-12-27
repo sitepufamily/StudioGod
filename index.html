@@ -611,7 +611,7 @@ function act(x,box){const val=k=>box.querySelector(`[data-i="${k}"]`)?.value.tri
   if(x==="msg"){S.msg=val("msg");S.until=+val("min")>0?Date.now()+val("min")*60000:0;push()}if(x==="clr"){S.msg="";S.until=0;push()}
   if(x==="cam")return run("cam");setTimeout(operator,150)}
 function panelTab(){const a=$("aside.R");if(!a||rtab!=="panel")return;[...a.children].forEach(c=>{if(!c.classList.contains("tabs"))c.remove()});
-  let names=cfg.po[0].filter(n=>!cfg.hid.includes(n));const s=S.songs[sel],k=kindOf(s),top=cfg.follow?({Lagu:["Pesan Ke Panggung","Ikuti Nyanyian"],Kamera:["Kamera"],"Ayat dan teks":["Deteksi Ayat"]}[k]||[]):[];
+  let names=cfg.po[0].filter(n=>!cfg.hid.includes(n));const s=S.songs[sel],k=kindOf(s),top=cfg.follow&&s?catPanels(catOf(s)):[];
   names=[...top.filter(n=>names.includes(n)),...names.filter(n=>!top.includes(n))];
   names.forEach(n=>{const d=document.createElement("details");d.className="pc";d.open=open_[n]??top.includes(n);d.innerHTML=`<summary>${n}${PN.find(p=>p[0]===n)[1]?'<span class="pro">PRO</span>':""}</summary><div>${body(n)}</div>`;a.append(d);d.ontoggle=()=>open_[n]=d.open;
     d.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.x)act(b.dataset.x,d);if(b.dataset.run){const m=load("makro",[])[b.dataset.run];m.steps.forEach(st=>{if(st==="img"&&S.img?.src)S.img.on=true;if(st==="ov")S.ov={...S.ov,on:true};if(st==="blank")S.black=true;if(st==="play"&&player.src)player.play()});up()}};
@@ -634,4 +634,30 @@ setPanel=function(){const ic=n=>`<i data-lucide="${n}"></i>`;
 const opZ=operator;operator=function(){opZ();hidePrep();panelTab();window.lucide?.createIcons()};
 const renderZ=render;render=function(){renderZ();if(view&&view!=="op")overlay()};
 if(view==="op")operator();else if(view)overlay();
+</script>
+<style>
+dialog.pi.pn{width:701px;max-width:96vw;height:666px;max-height:94vh}dialog.pi nav button:focus{outline:0}dialog.pi .mb{padding:0!important}dialog.pi .mb{padding:0;display:flex;flex-direction:column;overflow:hidden}
+.pif{display:flex;gap:9px;align-items:center;padding:8px 13px;background:#27272a;border-bottom:1px solid #383838}.pif small,.pid{display:block;color:#bbb;font-size:11px}
+.pig{display:grid;grid-template-columns:180px 1fr;flex:1;min-height:0}.pig nav,.pil{overflow:auto;padding:9px 7px}.pig nav{border-right:1px solid #383838}
+dialog.pi nav button{display:flex;justify-content:space-between;width:100%;border:0;background:none;text-align:left;font-weight:600;padding:7px 9px!important}dialog.pi nav button.on{background:#1b5fd0}nav em{font-style:normal;font-weight:400;font-size:11px}
+.pil{padding:9px 11px 9px 12px}.pil .pr.off{opacity:.55}.pil .pr.off .h{visibility:hidden}
+.pib{display:flex;justify-content:space-between;align-items:center;padding:10px 13px;border-top:1px solid #383838;font-size:11px}
+</style><script>
+const CAT=[["Lagu","Lagu dari katalog atau lagu yang ditulis sendiri.",["Pesan Ke Panggung","Ikuti Nyanyian"]],["Nyanyian liturgi","Mazmur, Kudus, dan nyanyian liturgi lain.",["Pesan Ke Panggung","Ikuti Nyanyian"]],["Ayat Alkitab","Ayat dari dialog Tambah ayat.",["Deteksi Ayat"]],["Bacaan","Bacaan Alkitab dan Injil.",["Deteksi Ayat","Pesan Ke Panggung"]],["Khotbah","Khotbah atau homili.",["Pesan Ke Panggung","Deteksi Ayat","Lapisan Teks"]],["Persembahan","Saat persembahan.",["Lapisan Gambar","Musik Latar","Makro"]],["Pengumuman","Warta dan pengumuman.",["Lapisan Teks"]],["Doa dan liturgi lain","Doa, votum, berkat, dan bagian lain.",["Musik Latar"]],["Teks bebas","Teks bebas untuk layar.",["Lapisan Teks"]],["Foto dan video","Gambar atau video sebagai slide.",[]],["Dokumen","Slide dari berkas teks.",["Slide Otomatis"]],["Kamera","Slide kamera.",["Kamera"]],["Hitung mundur","Penghitung waktu.",["Musik Latar"]]];
+const catPanels=c=>(cfg.pi||{})[c]||CAT.find(x=>x[0]===c)?.[2]||[];
+function catOf(s){const x=s.text,t=s.title.toLowerCase();if(/^@timer/.test(x))return"Hitung mundur";if(/^@kamera/.test(x))return"Kamera";if(/^@(media|file|lokal|local)/.test(x))return"Foto dan video";if(/\.txt$/.test(t))return"Dokumen";
+  for(const[r,c]of[[/khotbah|homili/,"Khotbah"],[/persembahan/,"Persembahan"],[/pengumuman|warta/,"Pengumuman"],[/bacaan|injil|nas /,"Bacaan"],[/mazmur|kudus|madah|kasihanilah|aklamasi|bapa kami/,"Nyanyian liturgi"],[/doa|votum|salam|pengakuan|anugerah|petunjuk|berkat|pengutusan|tobat|syahadat/,"Doa dan liturgi lain"]])if(r.test(t))return c;
+  return s.layout?(/\d+\s*:\s*\d+/.test(t)?"Ayat Alkitab":"Teks bebas"):"Lagu"}
+setPer=function(){cfg.pi=cfg.pi||{};let cur="Lagu";const ic=n=>`<i data-lucide="${n}"></i>`,d=win("x","",701);d.classList.add("pi");
+  d.querySelector(".mh").classList.add("pnh");d.classList.add("pn");
+  d.querySelector(".mh h2").outerHTML=`<span class="gi">${ic("layout-panel-top")}</span><div><h2>Panel per item</h2><small>Pilih jenis item, lalu centang panel yang naik ke atas saat item itu dipilih.</small></div>`;
+  const draw=()=>{const sc=d.querySelector(".pil")?.scrollTop||0,on=catPanels(cur),all=[...on,...cfg.po[0].filter(n=>!on.includes(n))];
+    d.querySelector(".mb").innerHTML=`<label class="pif"><input type="checkbox" class="sw" data-f ${cfg.follow?"checked":""}><span><b>Ikuti item yang dipilih</b><small>Matikan bila panel kanan tidak boleh berpindah sendiri.</small></span></label><div class="pig"><nav>${CAT.map(c=>`<button data-c="${c[0]}" class="${c[0]===cur?"on":""}">${c[0]}${cfg.pi[c[0]]?"<em>diubah</em>":""}</button>`).join("")}</nav>
+    <div class="pil"><span class="pid">${CAT.find(c=>c[0]===cur)[1]}</span>${all.map(n=>{const m=PN.find(p=>p[0]===n),i=on.indexOf(n),a=i>=0;return`<div class="pr ${a?"":"off"}" data-n="${n}" draggable="${a}"><span class="h">${ic("grip-vertical")}</span><input type="checkbox" class="sw" data-s="${n}" ${a?"checked":""}><div><b>${n}</b>${m[1]?'<span class="pro">PRO</span>':""}<small>${m[2]}</small></div>${a?`<button data-m="-1" ${i?"":"disabled"}>${ic("chevron-up")}</button><button data-m="1" ${i<on.length-1?"":"disabled"}>${ic("chevron-down")}</button>`:""}</div>`}).join("")}</div></div>
+    <div class="pib"><button data-def ${cfg.pi[cur]?"":"disabled"}>Kembalikan bawaan</button><span>${on.length} panel untuk ${cur}</span><button data-ok>Selesai</button></div>`;
+    d.querySelector(".pil").scrollTop=sc;window.lucide?.createIcons()};
+  const set=l=>{cfg.pi[cur]=l;persist();draw();operator()},move=(n,to)=>{const l=[...catPanels(cur)],i=l.indexOf(n);if(i<0||to<0||to>=l.length)return;l.splice(i,1);l.splice(to,0,n);set(l)};
+  d.onchange=e=>{const t=e.target;if("f"in t.dataset){cfg.follow=t.checked;persist();return operator()}if(t.dataset.s){const l=catPanels(cur);set(t.checked?[...l,t.dataset.s]:l.filter(x=>x!==t.dataset.s))}};
+  d.onclick=e=>{const b=e.target.closest("button");if(!b||!b.closest(".mb"))return;if(b.dataset.c){cur=b.dataset.c;d.querySelector(".pil").scrollTop=0;return draw()}if(b.dataset.m){const n=b.closest(".pr").dataset.n;move(n,catPanels(cur).indexOf(n)+ +b.dataset.m)}if("def"in b.dataset){delete cfg.pi[cur];persist();draw();operator()}if("ok"in b.dataset)d.close()};
+  let drag;d.ondragstart=e=>drag=e.target.closest(".pr")?.dataset.n;d.ondragover=e=>e.preventDefault();d.ondrop=e=>{e.preventDefault();const n=e.target.closest(".pr")?.dataset.n;if(n&&drag)move(drag,catPanels(cur).indexOf(n))};draw()};
 </script>
