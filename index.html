@@ -831,3 +831,39 @@ if(view==="op")operator();
 .mdx .g{width:36px;height:36px;flex:none;display:flex;align-items:center;justify-content:center;background:#3a3a3e;border-radius:4px}.mdx svg{width:16px;height:16px}.mdx .t,.mdx .s small{flex:1;min-width:0}.mdx b{display:block;font-size:12.5px}.mdx small{display:block;font-size:11px;opacity:.75}
 .mdx em{font:700 10px system-ui;background:#38383c;padding:4px 7px;border-radius:3px}.mdx em.on{background:#173b29;color:#7ee2a8}.mdx .s button{white-space:nowrap}
 </style>
+
+<script>
+const obc=()=>({style:"Bar",pos:"Bawah",lines:2,bg:"Transparan",size:100,dark:75,follow:true,...S.ob});
+const obUrl=()=>location.origin+location.pathname+"#obs/"+code;
+function obBox(txt,scale){const o=obc(),n=+o.lines,l=txt.split("\n"),per=Math.ceil(l.length/n),rows=[];for(let i=0;i<l.length;i+=per)rows.push(l.slice(i,i+per).join(" "));
+  const d=document.createElement("div"),a=o.dark/100;d.textContent=rows.join("\n");
+  d.style.cssText=`position:absolute;${o.pos==="Atas"?"top:6%":"bottom:6%"};white-space:pre-line;color:#fff;font:700 ${3*o.size/100*scale}${scale===1?"vw":"px"}/1.35 system-ui;padding:.5em .9em;`+
+   (o.style==="Bar"?`left:5%;right:5%;background:rgba(11,28,64,${a});border-left:.3em solid #12a38a`:o.style==="Kotak"?`left:50%;transform:translateX(-50%);width:max-content;max-width:84%;text-align:center;border-radius:.4em;background:rgba(0,0,0,${a})`:`left:5%;right:5%;text-align:center;text-shadow:0 2px 6px #000`);return d}
+function obPanel(){const box=$("#a5>div");if(!box||box.querySelector(".obx"))return;const o=obc(),ic=n=>`<i data-lucide="${n}"></i>`;
+  const seg=(n,k,list)=>`<div class="obr"><span>${n}</span><div>${list.map(v=>`<button data-ob="${k}" data-v="${v}" class="${String(o[k])===String(v)?"sel":""}">${v}</button>`).join("")}</div></div>`;
+  const rg=(n,k,min,max)=>`<label class="obr"><span>${n}</span><input type="range" data-ob="${k}" min="${min}" max="${max}" value="${o[k]}"></label>`;
+  box.innerHTML=`<div class="obx"><h5><span class="di" style="background:#6d3ad6;color:#fff">${ic("video")}</span>Pratinjau siaran</h5><p>Lirik sebagai lower-third di atas video. Pengaturan langsung berlaku di OBS.</p><div class="obp" style="${o.bg==="Hijau"?"background:#00b140":""}"><em>KAMERA</em></div>
+  <label class="obc"><input type="checkbox" data-ob="follow" ${o.follow?"checked":""}> Ikut kosong saat proyektor di-Blank</label>
+  <h5><span class="di hi" style="background:#1466ad">${ic("sliders-horizontal")}</span>Gaya lower-third</h5>${seg("Gaya","style",["Bar","Kotak","Teks saja"])}${seg("Posisi","pos",["Bawah","Atas"])}${seg("Baris","lines",[1,2,3,4])}${seg("Latar","bg",["Transparan","Hijau"])}${rg("Ukuran","size",60,160)}${rg("Gelap pita","dark",0,100)}
+  <h5><span class="di" style="background:#0f766e;color:#fff">${ic("link")}</span>Pasang di OBS</h5><div class="obl"><button data-cp>Salin tautan OBS</button><button data-op title="Buka">${ic("external-link")}</button></div><div class="obs1"></div>
+  <details ${open_.obh?"open":""}><summary>Cara pasang di OBS</summary><ol><li>Di OBS: <b>Sources → + → Browser</b>.</li><li>Tempel tautan OBS di kolom URL, lebar <b>1920</b>, tinggi <b>1080</b>.</li><li>Letakkan sumber ini di atas sumber kamera. Latar halaman transparan.</li><li>Software tanpa dukungan transparan: pilih Latar <b>Hijau</b> lalu pakai filter <i>Chroma Key</i>.</li></ol></details></div>`;
+  box.querySelector(".obp").append(obBox((!S.obsOff&&liveText()&&!liveText().startsWith("@"))?liveText():"Kasih-Mu ya Tuhan\nsungguh besar bagiku",2.5));
+  const set=(k,v)=>{S.ob={...obc(),[k]:v};up()};
+  box.querySelectorAll("button[data-ob]").forEach(b=>b.onclick=()=>set(b.dataset.ob,b.dataset.v));
+  box.querySelectorAll("input[data-ob]").forEach(e=>e.onchange=()=>set(e.dataset.ob,e.type==="checkbox"?e.checked:+e.value));
+  box.querySelector("[data-cp]").onclick=e=>{const b=e.currentTarget;navigator.clipboard.writeText(obUrl()).then(()=>b.textContent="Tersalin ✓",()=>prompt("Salin tautan ini:",obUrl()))};
+  box.querySelector("[data-op]").onclick=()=>open(obUrl());const d=box.querySelector("details");d.ontoggle=()=>open_.obh=d.open;obStat();window.lucide?.createIcons()}
+function obStat(){const e=$(".obs1");if(e)e.textContent=on_("obs")?"Sumber OBS tersambung.":"Belum ada sumber OBS yang tersambung."}
+const opO=operator;operator=function(){const y=$(".R")?.scrollTop||0;opO();obPanel();if($(".R"))$(".R").scrollTop=y};
+const rO=render;render=function(){rO();if(view!=="obs")return;const o=obc();document.documentElement.style.background=document.body.style.background=o.bg==="Hijau"?"#00b140":"transparent";
+  if(S.obsOff)return void(app.innerHTML="");const s=S.songs[S.live?.s],txt=!s||S.hide||(S.black&&o.follow)?"":lyric(parts(s.text)[S.live.p]||"");
+  if(txt.startsWith("@")){if(txt.startsWith("@kamera"))app.innerHTML="";return}app.innerHTML="";if(txt)app.append(obBox(txt,1))};
+if(view==="op"){operator();setInterval(obStat,3000)}else if(view==="obs")render();
+</script>
+<style>
+.obx{width:100%;background:#242427;border-radius:4px;padding:10px;box-sizing:border-box;font-size:12px}.obx h5{display:flex;align-items:center;gap:8px;font-size:13px;margin:12px 0 8px}.obx h5:first-child{margin-top:0}.obx p{margin:0 0 8px}
+.obp{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:4px;background:linear-gradient(135deg,#333a46,#22242a,#3a302b);display:flex;align-items:center;justify-content:center}.obp>em{font:700 18px system-ui;letter-spacing:4px;opacity:.2}
+.obx input[type=checkbox]{appearance:auto;opacity:1;position:static;width:14px;height:14px;flex:none}.obc{display:flex;gap:8px;align-items:center;margin:10px 0}
+.obr{display:flex;align-items:center;gap:8px;margin-bottom:8px}.obr>span{width:62px;flex:none;opacity:.7}.obr>div{flex:1;display:flex;background:#1b1b1d;border-radius:4px}.obr button{flex:1;border:0;background:none;padding:5px 2px}.obr button.sel{background:#24466b}.obr input{flex:1;min-width:0}
+.obl{display:flex;gap:6px}.obl button:first-child{flex:1}.obl svg{width:14px;height:14px}.obs1{border-left:2px solid #888;border-radius:3px;background:#1f1f22;padding:8px 10px;margin:8px 0}.obx summary{cursor:pointer;font-weight:700}.obx ol{padding-left:18px;margin:6px 0 0}
+</style>
