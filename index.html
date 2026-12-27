@@ -867,3 +867,22 @@ if(view==="op"){operator();setInterval(obStat,3000)}else if(view==="obs")render(
 .obr{display:flex;align-items:center;gap:8px;margin-bottom:8px}.obr>span{width:62px;flex:none;opacity:.7}.obr>div{flex:1;display:flex;background:#1b1b1d;border-radius:4px}.obr button{flex:1;border:0;background:none;padding:5px 2px}.obr button.sel{background:#24466b}.obr input{flex:1;min-width:0}
 .obl{display:flex;gap:6px}.obl button:first-child{flex:1}.obl svg{width:14px;height:14px}.obs1{border-left:2px solid #888;border-radius:3px;background:#1f1f22;padding:8px 10px;margin:8px 0}.obx summary{cursor:pointer;font-weight:700}.obx ol{padding-left:18px;margin:6px 0 0}
 </style>
+
+<script>
+const PICON={"Lapisan Teks":"layers","Musik Latar":"music","Ikuti Nyanyian":"mic","Deteksi Ayat":"book-open","Slide Otomatis":"play","Lapisan Gambar":"image","Makro":"zap","Pesan Ke Panggung":"message-square","Kamera":"video","Riwayat Lagu":"history"};
+function panelHeads(){if(rtab!=="panel")return;document.querySelectorAll(".R details").forEach(d=>{const s=d.querySelector(":scope>summary");if(!s||s.dataset.h)return;
+  const m=PN.find(p=>s.textContent.includes(p[0]));if(!m)return;const[n,pro,desc]=m,ic=x=>`<i data-lucide="${x}"></i>`;s.dataset.h=1;d.classList.add("pnl");
+  s.innerHTML=`${ic(PICON[n])}<b>${n}</b>${pro?"<u>PRO</u>":""}${n==="Kamera"?`<span class="st2">${S.cam?"Nyala":"Mati"}</span>`:""}${n==="Lapisan Gambar"?`<label class="tog"><input type="checkbox" ${S.img?.on?"checked":""}><span></span> Tampil</label>`:""}<button class="inf" title="${esc(desc)}">i</button>${ic("chevron-right")}`;
+  s.querySelector(".inf").onclick=e=>{e.preventDefault();e.stopPropagation();alert(n+": "+desc)};
+  const t=s.querySelector(".tog");if(t){t.onclick=e=>e.stopPropagation();t.firstElementChild.onchange=e=>{S.img={...S.img,on:e.target.checked};up()}}});window.lucide?.createIcons()}
+const opP=operator;operator=function(){const y=$(".R")?.scrollTop||0;opP();panelHeads();if($(".R"))$(".R").scrollTop=y};
+if(view==="op")operator();
+</script>
+<style>
+.R details.pnl{margin:0;border:0;border-bottom:1px solid #383838;border-radius:0;padding:0}
+.R details.pnl>summary{list-style:none;display:flex;align-items:center;gap:9px;min-height:47px;margin:0;padding:0 12px;background:#27272a;cursor:pointer;font-size:14px}.R details.pnl>summary::-webkit-details-marker{display:none}
+.R details.pnl>summary>b{flex:1;min-width:0}.R details.pnl>summary>svg{width:16px;height:16px;flex:none}.R details.pnl>summary>svg:first-child{color:#8ab8ff}.R details.pnl[open]>summary>svg:last-child{transform:rotate(90deg)}
+.pnl summary u{text-decoration:none;font:700 10px system-ui;background:#3b2a5c;color:#cdb4ff;border-radius:3px;padding:2px 6px}.pnl .st2{font-size:11px;opacity:.7}
+.pnl .inf{width:18px;height:18px;padding:0;min-height:0;font:italic 700 11px serif;flex:none}.R details.pnl>:not(summary){margin-left:12px;margin-right:12px}
+.tog{display:flex;align-items:center;gap:6px;font-size:11px}.R .tog input{position:absolute;opacity:0;width:1px;height:1px}.tog span{width:30px;height:17px;border-radius:9px;background:#666;position:relative}.tog span::after{content:"";position:absolute;width:13px;height:13px;border-radius:7px;background:#fff;top:2px;left:2px}.tog input:checked+span{background:#1670d0}.tog input:checked+span::after{left:15px}
+</style>
