@@ -817,3 +817,17 @@ if(view==="op")operator();
 .kmx{width:100%;background:#242427;border-radius:4px;padding:10px;box-sizing:border-box;font-size:12px}.kmx label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .kmx label.ck2{justify-content:flex-start;align-items:flex-start;border-top:1px solid #444;padding-top:10px;margin-top:4px}.kmx input[type=checkbox]{appearance:auto;display:inline-block;opacity:1;position:static;width:14px;height:14px;flex:none;margin:1px 0 0}.kmx small{display:block;opacity:.75;margin-top:3px}.kmx summary{cursor:pointer;font-weight:700}.kmx u{text-decoration:none;font:700 9px system-ui;background:#3b2a5c;color:#cdb4ff;border-radius:3px;padding:1px 5px}
 </style>
+
+<script>
+function midiPanel(){const box=$("#a4>div");if(!box||box.querySelector(".mdx"))return;const on=!!midi;
+  box.innerHTML=`<div class="mdx"><div class="c"><span class="g"><i data-lucide="layout-grid"></i></span><span class="t"><b>Pad &amp; keyboard MIDI</b><small>Gerakkan slide tanpa menyentuh laptop. C4 mundur, D4 maju, E4 blank.</small></span><em class="${on?"on":""}">${on?"AKTIF":"BELUM AKTIF"}</em></div>
+  <div class="s"><span class="dt ${on?"g":""}"></span><small>${on?"MIDI diizinkan · "+esc(midi):"Izin MIDI belum diminta."}</small><button data-on><i data-lucide="plug"></i> ${on?"Pindai ulang":"Aktifkan MIDI"}</button></div></div>`;
+  box.querySelector("[data-on]").onclick=initMidi;window.lucide?.createIcons()}
+const opM=operator;operator=function(){const y=$(".R")?.scrollTop||0;opM();midiPanel();if($(".R"))$(".R").scrollTop=y};
+if(view==="op")operator();
+</script>
+<style>
+.mdx{width:100%}.mdx .c,.mdx .s{display:flex;align-items:center;gap:10px;background:#242427;border:1px solid #383838;border-radius:4px;padding:10px;margin-bottom:8px}
+.mdx .g{width:36px;height:36px;flex:none;display:flex;align-items:center;justify-content:center;background:#3a3a3e;border-radius:4px}.mdx svg{width:16px;height:16px}.mdx .t,.mdx .s small{flex:1;min-width:0}.mdx b{display:block;font-size:12.5px}.mdx small{display:block;font-size:11px;opacity:.75}
+.mdx em{font:700 10px system-ui;background:#38383c;padding:4px 7px;border-radius:3px}.mdx em.on{background:#173b29;color:#7ee2a8}.mdx .s button{white-space:nowrap}
+</style>
