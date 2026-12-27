@@ -21,6 +21,15 @@ button.p{background:var(--blue);border-color:var(--blue);color:#fff}button.on{ou
 .lt{position:fixed;left:5%;right:5%;bottom:6%;background:#0b1c40e6;color:#fff;border-left:8px solid #12a38a;padding:14px 22px;font-size:3vw;white-space:pre-line}
 .line{white-space:pre-wrap;font-family:monospace}
 @media(max-width:800px){.cols{grid-template-columns:1fr}h1{font-size:30px}}
+.op{height:100vh;display:grid;grid-template:auto 1fr auto/250px 1fr 260px;background:#1b1b1d;color:#eee;font-size:14px}
+.op header,.op footer{grid-column:1/-1;display:flex;gap:12px;align-items:center;padding:6px 12px;background:#222}.op footer{background:#13315c;font-size:12px}
+.op aside,.op section{overflow:auto;padding:12px;border-right:1px solid #333}.op a{color:#9cc8ff}
+.op button,.op select,.op input[type=color]{background:#2a2a2d;color:#eee;border-color:#3c3c40;padding:8px 10px}
+.op button.p{background:#2864cc}.op button.on{background:#2864cc;outline:0}.op .w{width:100%;text-align:left;margin-bottom:5px}
+.top{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;align-items:start}.top .screen{border-radius:6px;padding:10px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}.grid button{aspect-ratio:16/9;overflow:hidden;white-space:pre-line;font-size:12px}
+dialog{background:#222;color:#eee;border:1px solid #444;border-radius:12px;width:min(520px,92vw)}
+@media(max-width:800px){.op{display:block;height:auto}.top{grid-template-columns:1fr}}
 </style></head><body><main id="app"></main>
 <script>
 // Isi dua nilai ini (URL dan publishable key: Supabase > Project Settings > API Keys) agar sinkron antarperangkat.
@@ -34,7 +43,8 @@ let [view,code]=location.hash.slice(1).split("/"), S=blank(), sel=0, tr=0, send=
 
 function connect(){
   const host=view==="op";
-  const recv=m=>{if(m.type==="hello"&&host)send({type:"state",S});if(m.type==="state"&&!host){S=m.S;render()}};
+  const recv=m=>{if(m.type==="ping"&&host){seen[m.role]=Date.now();status()}if(m.type==="hello"&&host)send({type:"state",S});if(m.type==="state"&&!host){S=m.S;render()}};
+  if(host)setInterval(status,4000);else setInterval(()=>send({type:"ping",role:view}),5000);
   if(SUPABASE_URL&&window.supabase){
     const ch=supabase.createClient(SUPABASE_URL,SUPABASE_KEY).channel("ibadah-"+code);
     ch.on("broadcast",{event:"m"},p=>recv(p.payload));
@@ -53,7 +63,7 @@ const label=(t,i)=>t.startsWith("#")?t.split("\n")[0].slice(1).trim():"Bagian "+
 const N=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"], F={Db:"C#",Eb:"D#",Gb:"F#",Ab:"G#",Bb:"A#"};
 const shift=c=>c.replace(/[A-G][#b]?/g,n=>N[(N.indexOf(F[n]||n)+tr+12)%12]??n);
 const chart=t=>esc(t.replace(/^#.*\n?/,"")).replace(/\[([^\]]*)\]/g,(_,c)=>`<span class="chord">[${shift(c)}]</span>`);
-const liveText=()=>{const l=S.live;if(!l||S.black)return"";const s=S.songs[l.s];return s?lyric(parts(s.text)[l.p]||""):""};
+const liveText=()=>{const l=S.live;if(!l||S.black||S.hide)return"";const s=S.songs[l.s];return s?lyric(parts(s.text)[l.p]||""):""};
 
 function home(){
   const list=load("sesi",[]);
@@ -76,23 +86,54 @@ function home(){
   $("#ex").onclick=()=>{const d={sesi:list};list.forEach(s=>d["s_"+s.code]=load("s_"+s.code));const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d)]));a.download="cadangan-ibadah.json";a.click()};
   $("#im").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.sesi))throw 0;d.sesi=d.sesi.filter(s=>/^[A-Z0-9]+$/.test(s.code));Object.entries(d).forEach(([k,v])=>(k==="sesi"||k.startsWith("s_"))&&save(k,v));home()}catch{alert("File cadangan tidak valid")}};
 }
+let pv={s:0,p:0}, seen={};
+const slideText=x=>{const s=x&&S.songs[x.s];return s?lyric(parts(s.text)[x.p]||""):""};
+const slides=()=>S.songs.flatMap((s,i)=>parts(s.text).map((_,p)=>({s:i,p})));
+const up=()=>{save("s_"+code,S);send({type:"state",S});operator()};
+function show(x){if(!S.songs[x.s])return;S.live={...x};S.black=S.hide=false;S.shown=[...new Set([...(S.shown||[]),x.s])];sel=x.s;
+  const a=slides(),i=a.findIndex(y=>y.s===x.s&&y.p===x.p);pv=a[i+1]||x;up()}
+function step(d){const a=slides();if(!a.length)return;const i=a.findIndex(y=>y.s===S.live?.s&&y.p===S.live?.p);show(a[Math.max(0,Math.min(a.length-1,i+d))])}
+function status(){["proyektor","musik"].forEach(r=>{const e=$("#st-"+r);if(e)e.textContent=Date.now()-(seen[r]||0)<12000?"Terhubung":"Terputus"})}
+function edit(i,type="Lagu"){const s=S.songs[i],d=$("dialog");$("#t").value=s?.title??(type==="Lagu"?"":type);$("#x").value=s?.text??"";d.showModal();
+  $("#ok").onclick=()=>{const title=$("#t").value.trim(),text=$("#x").value.trim();if(!title||!text)return alert("Isi judul dan teks");
+    if(s)Object.assign(s,{title,text});else i=S.songs.push({title,text})-1;sel=i;pv={s:i,p:0};up()}}
 function operator(){
-  const song=S.songs[sel];
-  app.innerHTML=`<div class="wrap" style="padding-top:20px"><div class="row"><a href="#">Beranda</a><b>${esc(S.name)}</b> Kode: <b>${esc(code)}</b></div>
-  <div class="row">${["proyektor","musik","obs"].map(v=>`<a target="_blank" href="#${v}/${esc(code)}">Buka ${v}</a>`).join("")}</div>
-  <div class="cols"><div><div class="card"><h2>Daftar lagu</h2><div class="row">${S.songs.map((s,i)=>`<button class="${i===sel?"on":""}" data-s="${i}">${esc(s.title)}</button>`).join("")}</div>
-  <input id="t" placeholder="Judul lagu"><textarea id="x" rows="8" placeholder="# Bait 1&#10;[G]Baris lirik [C]pertama&#10;&#10;# Reff&#10;[D]Baris lirik reff"></textarea><div class="row"><button class="p" id="add">Tambah lagu</button></div></div></div>
-  <div><div class="screen">${esc(liveText())}</div><div class="row"><button id="bk" class="${S.black?"on":""}">Layar gelap</button></div>
-  ${song?parts(song.text).map((p,i)=>`<div class="row"><button style="width:100%;text-align:left" class="${S.live?.s===sel&&S.live?.p===i?"on":""}" data-p="${i}">${esc(label(p,i))}<br><span class="mut">${esc(lyric(p))}</span></button></div>`).join(""):'<p class="mut">Tambahkan lagu untuk mulai.</p>'}</div></div></div>`;
-  const up=()=>{save("s_"+code,S);send({type:"state",S});operator()};
-  $("#add").onclick=()=>{const title=$("#t").value.trim(),text=$("#x").value.trim();if(!title||!text)return alert("Isi judul dan lirik");sel=S.songs.push({title,text})-1;up()};
-  app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{sel=+b.dataset.s;operator()});
-  app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{S.live={s:sel,p:+b.dataset.p};S.black=false;S.shown=[...new Set([...(S.shown||[]),sel])];up()});
-  $("#bk").onclick=()=>{S.black=!S.black;up()};
+  const song=S.songs[sel], n=S.songs.length;
+  app.innerHTML=`<div class="op"><header><b>Studio</b><a href="#">Beranda</a><b style="flex:1">${esc(S.name)}</b>
+  ${[["musik","Pemusik"],["proyektor","Proyektor"]].map(([v,l])=>`<a target="_blank" href="#${v}/${esc(code)}">${l} ↗ <small id="st-${v}"></small></a>`).join("")}</header>
+  <aside><b>Susunan ibadah</b> <small>${n} item</small><p>${S.songs.map((s,i)=>`<button class="w ${i===sel?"on":""}" data-s="${i}">${i+1}. ${esc(s.title)}</button>`).join("")}</p>
+  ${n?"":'<button class="p w" id="tpl">Buat susunan ibadah</button>'}
+  <div class="row">${["Lagu","Ayat / Teks","Liturgi"].map(t=>`<button data-a="${t}">+ ${t}</button>`).join("")}</div></aside>
+  <section><div class="top"><div>Sedang tayang<div class="screen" style="background:${S.black?"#000":S.bg||"#000"}">${esc(liveText())}</div></div>
+  <div><div class="row"><button id="pr">‹ Sebelum</button><button id="nx">Berikut ›</button></div><button class="p w" id="go">Tayangkan preview (Enter)</button>
+  <button class="w ${S.black?"on":""}" id="bk">Blank (B)</button><button class="w ${S.hide?"on":""}" id="hd">Sembunyikan teks (H)</button></div>
+  <div>Preview<div class="screen" style="background:${S.bg||"#0b1c40"}">${esc(slideText(pv))}</div></div></div>
+  <h2 style="margin-top:20px">Daftar slide</h2>${song?`<div class="row"><button id="ed">Edit item</button><button id="mv">Naikkan urutan</button><button id="rm">Hapus item</button></div>
+  <div class="grid">${parts(song.text).map((t,p)=>`<button data-p="${p}" class="${S.live?.s===sel&&S.live?.p===p?"on":""}"><small>${esc(label(t,p))}</small>\n${esc(lyric(t))}</button>`).join("")}</div>`:"<p>Belum ada slide. Tambahkan item di kiri.</p>"}</section>
+  <aside><b>Tampilan proyektor</b><p>Warna latar <input type="color" id="bg" value="${S.bg||"#000000"}"></p>
+  <p>Ukuran teks <select id="sz">${[["4","Kecil"],["5","Sedang"],["6.5","Besar"]].map(([v,l])=>`<option value="${v}" ${(S.size||"5")===v?"selected":""}>${l}</option>`).join("")}</select></p>
+  <p><b>Siaran (OBS)</b><br><a target="_blank" href="#obs/${esc(code)}">Buka lower-third ↗</a></p><p><small>Klik slide untuk preview, klik dua kali untuk tayang.</small></p></aside>
+  <footer>Sesi ${esc(code)} <span>${SUPABASE_URL?"Mode antarperangkat":"Mode satu browser"}</span></footer></div>
+  <dialog><h2>Item ibadah</h2><input id="t" placeholder="Judul"><textarea id="x" rows="10" placeholder="# Bait 1&#10;[G]Baris pertama&#10;&#10;# Reff&#10;Baris reff"></textarea><p class="mut">Baris kosong memisahkan slide.</p><div class="row"><button class="p" id="ok">Simpan</button><button onclick="this.closest('dialog').close()">Batal</button></div></dialog>`;
+  status();
+  const on=(q,f)=>{const e=$(q);if(e)e.onclick=f};
+  app.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>edit(-1,b.dataset.a));
+  app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{sel=+b.dataset.s;pv={s:sel,p:0};operator()});
+  app.querySelectorAll("[data-p]").forEach(b=>{b.onclick=e=>{const x={s:sel,p:+b.dataset.p};if(e.detail>1||(pv.s===x.s&&pv.p===x.p&&e.detail))return show(x);pv=x;$(".top>div:last-child .screen").textContent=slideText(x)}});
+  on("#tpl",()=>{S.songs=["Pembukaan","Pujian","Firman Tuhan","Penutup"].map(title=>({title,text:title}));sel=0;pv={s:0,p:0};up()});
+  on("#pr",()=>step(-1));on("#nx",()=>step(1));on("#go",()=>show(pv));
+  on("#bk",()=>{S.black=!S.black;up()});on("#hd",()=>{S.hide=!S.hide;up()});
+  on("#ed",()=>edit(sel));
+  on("#rm",()=>{if(!confirm("Hapus item ini?"))return;S.songs.splice(sel,1);S.live=null;sel=0;pv={s:0,p:0};up()});
+  on("#mv",()=>{if(!sel)return;[S.songs[sel-1],S.songs[sel]]=[S.songs[sel],S.songs[sel-1]];sel--;S.live=null;pv={s:sel,p:0};up()});
+  $("#bg").onchange=e=>{S.bg=e.target.value;up()};$("#sz").onchange=e=>{S.size=e.target.value;up()};
 }
+addEventListener("keydown",e=>{if(view!=="op"||e.ctrlKey||e.metaKey||$("dialog")?.open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  const f={ArrowRight:()=>step(1),ArrowLeft:()=>step(-1),Enter:()=>show(pv),b:()=>{S.black=!S.black;up()},h:()=>{S.hide=!S.hide;up()}}[e.key.length>1?e.key:e.key.toLowerCase()];
+  if(f){e.preventDefault();f()}});
 function render(){
   if(view==="op")return operator();
-  if(view==="proyektor"){app.innerHTML=`<div class="full">${esc(liveText())}</div>`;$(".full").ondblclick=()=>document.documentElement.requestFullscreen?.();return}
+  if(view==="proyektor"){app.innerHTML=`<div class="full" style="background:${S.black?"#000":esc(S.bg||"#000")};font-size:${+S.size||5}vw">${esc(liveText())}</div>`;$(".full").ondblclick=()=>document.documentElement.requestFullscreen?.();return}
   if(view==="obs"){const t=liveText();app.innerHTML=t?`<div class="lt">${esc(t)}</div>`:"";document.body.style.background="transparent";return}
   if(view==="musik"){const s=S.live&&S.songs[S.live.s];
     app.innerHTML=`<div class="wrap" style="padding-top:16px"><div class="row"><button id="dn">Turunkan nada</button><button id="up">Naikkan nada</button> <span>Transpose ${tr}</span></div>
