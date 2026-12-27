@@ -41,15 +41,16 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{alert("Pe
 const blank=()=>({name:"",songs:[],live:null,black:false});
 let [view,code]=location.hash.slice(1).split("/"), S=blank(), sel=0, tr=0, send=()=>{};
 
+var net="",netAt,remoteOn=false,savedAt;
 function connect(){
   const host=view==="op";
-  const recv=m=>{if(m.type==="ping"&&host){seen[m.role]=Date.now();status()}if(m.type==="hello"&&host)send({type:"state",S});if(m.type==="state"&&!host){S=m.S;render()}};
+  const recv=m=>{if(m.type==="ping"&&host){seen[m.role]=Date.now();status()}if(m.type==="hello"&&host)send({type:"state",S});if(m.type==="cmd"&&host&&remoteOn&&["prev","next","blank"].includes(m.k))A[m.k]();if(m.type==="state"&&!host){S=m.S;render()}};
   if(host)setInterval(status,4000);else setInterval(()=>send({type:"ping",role:view}),5000);
   if(SUPABASE_URL&&window.supabase){
     const ch=supabase.createClient(SUPABASE_URL,SUPABASE_KEY).channel("ibadah-"+code);
     ch.on("broadcast",{event:"m"},p=>recv(p.payload));
     send=m=>ch.send({type:"broadcast",event:"m",payload:m});
-    ch.subscribe(s=>{if(s==="SUBSCRIBED")send(host?{type:"state",S}:{type:"hello"})});
+    ch.subscribe(s=>{net=s;netAt=new Date();if(host&&$(".st"))operator();if(s==="SUBSCRIBED")send(host?{type:"state",S}:{type:"hello"})});
   }else{
     const bc=new BroadcastChannel("ibadah-"+code);
     bc.onmessage=e=>recv(e.data); send=m=>bc.postMessage(m);
@@ -89,7 +90,7 @@ function home(){
 let pv={s:0,p:0}, seen={};
 const slideText=x=>{const s=x&&S.songs[x.s];return s?lyric(parts(s.text)[x.p]||""):""};
 const slides=()=>S.songs.flatMap((s,i)=>parts(s.text).map((_,p)=>({s:i,p})));
-const up=()=>{save("s_"+code,S);send({type:"state",S});operator()};
+const up=()=>{save("s_"+code,S);savedAt=new Date();send({type:"state",S});operator()};
 function show(x){if(!S.songs[x.s])return;S.live={...x};S.black=S.hide=false;S.shown=[...new Set([...(S.shown||[]),x.s])];sel=x.s;
   const a=slides(),i=a.findIndex(y=>y.s===x.s&&y.p===x.p);pv=a[i+1]||x;up()}
 function step(d){const a=slides();if(!a.length)return;const i=a.findIndex(y=>y.s===S.live?.s&&y.p===S.live?.p);show(a[Math.max(0,Math.min(a.length-1,i+d))])}
@@ -206,9 +207,9 @@ operator=function(){
 const I=n=>`<i data-lucide="${n}"></i>`;
  const K=(k,ic,l="",c="",t="")=>`<button class="${c}" data-k="${k}" title="${t||l}">${ic?I(ic):""}${l?`<span>${l}</span>`:""}</button>`;
  const acc=(id,ic,l,body,extra="")=>`<details class="acc" id="${id}" ${open_[id]?"open":""}><summary>${I(ic)}<b>${l}</b><span class="ex">${extra}</span>${I("info")}${I("chevron-right")}</summary><div>${body}</div></details>`;
- const rows={siap:acc("a1","monitor-smartphone","Perangkat",many("proy pemusik"),dev)+acc("a2","sliders-horizontal","Tampilan Global",`Latar <input type="color" id="bg" value="${esc(S.bg||"#000000")}"> Teks <select id="sz">${[["4","Kecil"],["5","Sedang"],["6.5","Besar"]].map(([v,l])=>`<option value="${v}" ${(S.size||"5")===v?"selected":""}>${l}</option>`).join("")}</select>${B("latar","Gambar latar")}`)+acc("a3","sliders-horizontal","Pengaturan Kamera",B("cam",S.cam?"Matikan kamera":"Nyalakan kamera")+`<p class="mut">Kamera perangkat yang membuka Proyektor.</p>`)+acc("a4","piano","Kontrol MIDI",B("midi","Sambungkan MIDI"),midi)+acc("a5","video","Siaran (OBS)",B("obs","Buka lower-third"),`<input type="checkbox" class="sw" id="obsOn" ${S.obsOff?"":"checked"}> Tampil`),panel:`<div class="pad">${many("kiri kanan full help")}</div>`,layar:`<div class="pad">${many("proy pemusik obs")}</div>`};
+ const rows={siap:check(dev)+acc("a2","sliders-horizontal","Tampilan Global",`Latar <input type="color" id="bg" value="${esc(S.bg||"#000000")}"> Teks <select id="sz">${[["4","Kecil"],["5","Sedang"],["6.5","Besar"]].map(([v,l])=>`<option value="${v}" ${(S.size||"5")===v?"selected":""}>${l}</option>`).join("")}</select>${B("latar","Gambar latar")}`)+acc("a3","sliders-horizontal","Pengaturan Kamera",B("cam",S.cam?"Matikan kamera":"Nyalakan kamera")+`<p class="mut">Kamera perangkat yang membuka Proyektor.</p>`)+acc("a4","piano","Kontrol MIDI",B("midi","Sambungkan MIDI"),midi)+acc("a5","video","Siaran (OBS)",B("obs","Buka lower-third"),`<input type="checkbox" class="sw" id="obsOn" ${S.obsOff?"":"checked"}> Tampil`),panel:`<div class="pad">${many("kiri kanan full help")}</div>`,layar:`<div class="pad">${many("proy pemusik obs")}</div>`};
  app.innerHTML=`<div class="st ${hideL?"nl":""} ${hideR?"nr":""}">
- <nav><b>${I("radio")}Studio</b>${Object.entries(menu).map(([m,v])=>`<details class="menu"><summary>${m}</summary><div>${many(v)}</div></details>`).join("")}</nav>
+ <nav><b>${I("radio")}Studio</b>${menus()}</nav>
  <aside class="L"><div class="tabs"><button data-tab="sesi" class="${tab==="sesi"?"on":""}">Sesi</button><button data-tab="rundown" class="${tab==="rundown"?"on":""}">Rundown</button>${K("kiri","panel-left-close","","ic")}</div>
  <div class="hd"><b>Susunan ibadah</b>${I("info")}<small>${S.songs.length} item</small></div>
  <div class="list">${tab==="sesi"?load("sesi",[]).map(s=>`<p><a href="#op/${esc(s.code)}">${esc(s.name)}</a></p>`).join(""):S.songs.map((s,i)=>`<button class="it ${i===sel?"on":""}" data-s="${i}">${i+1}. ${esc(s.title)}</button>`).join("")||`<div class="empty"><b>Susunan masih kosong</b><p>Mulai dari template, atau cari lagu dan tambah item di bawah.</p>${B("baru","Buat susunan ibadah","p")}</div>`}</div>
@@ -224,7 +225,7 @@ const I=n=>`<i data-lucide="${n}"></i>`;
  <div class="sh"><span class="logo">${I("layout-grid")}</span><div><h2>Daftar Slide</h2><small>${song?esc(song.title):"Belum ada item."}</small></div><i class="sp"></i>${[["grid","layout-grid"],["teks","align-left"],["list","list"]].map(([m,ic])=>`<button class="ic ${mode===m?"on":""}" data-m="${m}">${I(ic)}</button>`).join("")}<select id="gs">${[[120,"Kecil"],[170,"Sedang"],[260,"Besar"]].map(([v,l])=>`<option value="${v}" ${gs==v?"selected":""}>${l}</option>`).join("")}</select>${K("naikkan","arrow-up","","ic","Naikkan")}${K("hapus","trash-2","","ic","Hapus")}${K("edit","pencil","Edit item")}${B("latar","Tema / latar")}${B("pisah","Pemisah slide")}</div>
  ${song?`<div class="grid ${mode}" style="grid-template-columns:${mode==="grid"?`repeat(auto-fill,minmax(${gs}px,1fr))`:"1fr"}">${parts(song.text).map((t,p)=>`<button data-p="${p}" class="${S.live?.s===sel&&S.live?.p===p?"on":""}"><small>${p+1}. ${esc(label(t,p))}</small>${mode==="list"?"":"\n"+esc(lyric(t))}</button>`).join("")}</div>`:`<div class="empty big"><b>Belum ada slide</b><p>Buat susunan ibadah dulu. Slide<br>tiap item akan tampil di sini.</p>${B("baru","Buat susunan ibadah","p")}</div>`}</section>
  <aside class="R"><div class="tabs">${K("kanan","panel-right-close","","ic")}${[["siap","Persiapan"],["panel","Panel"],["layar","Layar"]].map(([v,l])=>`<button data-rt="${v}" class="${rtab===v?"on":""}">${l}</button>`).join("")}</div>${rows[rtab]}</aside>
- <footer><b>● ${sb?"Terhubung":"Satu browser"}</b><span>Sesi ${esc(code)}</span><span>Perangkat: ${dev}</span><span>Susunan ${S.songs.length} item</span><i class="sp"></i><span id="clk"></span></footer></div>
+ <footer><b>● ${!sb?"Satu browser":net==="SUBSCRIBED"?"Terhubung":"Menghubungkan…"}</b><span>Sesi ${esc(code)}</span><span>Perangkat: ${dev}</span><span>Susunan ${S.songs.length} item</span><i class="sp"></i><span id="clk"></span></footer></div>
  <dialog><h2>Item ibadah</h2><input id="t" placeholder="Judul"><textarea id="x" rows="10"></textarea><p class="mut">Baris kosong memisahkan slide.</p><div class="row"><button class="p" id="ok">Simpan</button><button onclick="this.closest('dialog').close()">Batal</button></div></dialog>`;
  window.lucide?.createIcons();
  $("#cari2").oninput=e=>{q=e.target.value;results()};
@@ -247,7 +248,6 @@ addEventListener("keydown",e=>{if(view!=="op"||$("dialog")?.open)return;const k=
  if(/^[1-9]$/.test(k)&&parts(S.songs[sel]?.text||"")[k-1])show({s:sel,p:k-1});
  if(k==="c"&&S.songs[sel]){const p=parts(S.songs[sel].text).findIndex((t,i)=>/reff|chorus/i.test(label(t,i)));if(p>=0)show({s:sel,p})}
  if(k==="j"){const n=prompt("Lompat ke item nomor?")-1;if(S.songs[n]){sel=n;pv={s:n,p:0};operator()}}});
-if(view)render();
 </script><style>.st{height:100vh;display:grid;grid-template:26px 47px 1fr 22px/269px minmax(0,1fr) 314px;background:#1f1f1f;color:#eee;font:13px/1.3 Inter,system-ui,sans-serif}.st.nl{grid-template-columns:0 minmax(0,1fr) 314px}.st.nr{grid-template-columns:269px minmax(0,1fr) 0}.st.nl.nr{grid-template-columns:0 minmax(0,1fr) 0}.nl .L,.nr .R{display:none}
 .st svg{width:15px;height:15px;flex:none}.st button,.st select{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#29292b;color:#eee;border:1px solid #3a3a3d;border-radius:4px;padding:5px 8px;font:600 12px Inter,system-ui,sans-serif;width:auto}.st button.p,.st button.on,.st .tabs button.on{background:#2864cc;border-color:#2864cc;outline:0}.st .ic{padding:6px;min-width:30px}
 .st nav{grid-area:1/1/2/4;display:flex;gap:18px;align-items:center;padding:0 10px;border-bottom:1px solid #333}.st nav b{display:flex;gap:6px}.menu summary{list-style:none;cursor:pointer}
@@ -263,4 +263,51 @@ if(view)render();
 .acc{border-bottom:1px solid #333}.acc summary{list-style:none;display:flex;align-items:center;gap:9px;padding:15px;cursor:pointer}.acc .ex{margin-left:auto;font-size:11px}.acc[open] summary>svg:last-child{transform:rotate(90deg)}.acc>div,.pad{padding:8px 15px 14px;display:flex;flex-wrap:wrap;gap:6px}.st .sw{width:30px;flex:none;vertical-align:middle}
 @media(max-width:1100px){.st,.st.nl,.st.nr{display:flex;flex-direction:column;height:auto}.st header,.st nav{flex-wrap:wrap;overflow:visible;padding:6px}.top{grid-template-columns:1fr}.nl .L,.nr .R{display:none}}</style>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-</body></html>
+<style>.menu>div{top:22px;left:-8px;min-width:240px;padding:5px;border-radius:10px!important}.st .menu div button{justify-content:space-between;background:none;border:0;padding:6px 10px;font-weight:500;width:100%}.st .menu div button:hover{background:#3a3a3d}.st button:disabled{opacity:.4}.menu hr{width:100%;border:0;border-top:1px solid #444}.ck{width:100%;border:1px solid #383838;border-radius:4px;padding:9px}.ck em{float:right;font-style:normal;font-size:11px}.ck .g{color:#6fdcae}.ck .y{color:#f4c35a}.ck p{margin:7px 0 0;clear:both;color:#bbb;font-size:12px}</style><script>
+let night="",zoom=1,light=false;
+const MENU={Sesi:"nama:Ganti nama sesi|simpan:Simpan susunan|baru:Buat rundown|saya:Rundown saya|!:Download offline|-|beranda:Keluar / akhiri sesi",
+Tambah:"cari:Cari lagu|lagu:Lagu manual|katalog:Lagu Gereja / impor lagu|semua:Semua jenis item…|-|ayat:Ayat / Teks|dok:Dokumen|media:Foto / Video|lit:Liturgi|misa:Misa (TPE)|timer:Hitung mundur|cam:Kamera|akun:Setlist dari akun",
+Tayang:"go:Tayangkan preview:Enter|prev:Slide sebelumnya:←|next:Slide berikutnya:→|blank:Blank · Hitamkan layar:B|hide:Sembunyikan teks|cam:Kamera nyala / mati:K|-|pisah:Pemisah slide",
+Layar:"pemusik:Buka layar Pemusik|proy:Buka Proyektor|pimpin:Buka layar Pemimpin|-|remote:Remote HP…|obs:Siaran (OBS)…|perangkat:Perangkat terhubung|-|tiga:Layar proyektor, pemateri, dan pemusik|full:Layar penuh:F11",
+Tampilan:"fokus:Cari lagu, ayat, perintah:Ctrl+K|kunci:Mode Live · Fokus Operator:Alt+L|malam:Mode malam|abu:Warna malam: Abu-abu gelap|biru:Warna malam: Biru gelap|hitam:Warna malam: Hitam|-|kanan:Atur panel kanan|panel:Panel per item|atur:Pengaturan…|-|besar:Perbesar tampilan:Ctrl++|kecil:Perkecil tampilan:Ctrl+−|normal:Ukuran normal:Ctrl+0|-|biasa:Kembali ke tampilan biasa",
+Bantuan:"panduan:Buku panduan|help:Pintasan keyboard:?|sehat:Kesehatan Studio|baruan:Daftar pembaruan|-|!:Studio Pro…"};
+const menus=()=>Object.entries(MENU).map(([m,v])=>`<details class="menu" name="m"><summary>${m}</summary><div>${v.split("|").map(x=>{if(x==="-")return"<hr>";const[k,...r]=x.split(":");let key=r.length>1&&/^(Enter|←|→|B|K|F11|Ctrl.+|Alt\+L|\?)$/.test(r[r.length-1])?r.pop():"";return`<button data-k="${k}" ${k==="!"||(k==="pisah"&&!S.songs[sel])?"disabled":""}><span>${r.join(":")}</span>${key?`<kbd>${key}</kbd>`:""}</button>`}).join("")}</div></details>`).join("");
+const hm=d=>d?d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"-";
+function check(dev){const p=on_("proyektor"),ok=!sb||net==="SUBSCRIBED",med=S.songs.filter(x=>x.text.startsWith("@media")).length,ly=S.songs.length;
+ const c=(t,g,s,d)=>`<div class="ck"><b>${t}</b><em class="${g}">● ${s}</em><p>${d}</p></div>`;
+ return`<details class="acc" id="a1" ${open_.a1?"open":""}><summary><b>Perangkat</b><span class="ex">${dev}</span></summary><div><b style="width:100%">Cek Sebelum Tayang · ${(ok?0:1)+(p?0:1)} perlu dicek</b>
+ ${c("Koneksi server",ok?"g":"y",!sb?"Lokal":ok?"Stabil":"Terputus",!sb?"Mode satu browser.":ok?"Terhubung sejak "+hm(netAt)+".":"Periksa internet.")}
+ ${c("Proyektor",p?"g":"y",p?"Terhubung":"Belum terhubung",`Buka tautan Proyektor di komputer layar (HDMI). ${B("proy","Buka proyektor")}`)}
+ ${c("Slide lirik",ly?"g":"",ly?ly+" item":"Belum ada lagu",ly?"Periksa slide sebelum tayang.":"Tambahkan lagu untuk memeriksa slide lirik.")}
+ ${c("Setlist akun","g","Susunan lokal",user?"Masuk sebagai "+esc(user.email):"Sesi memakai susunan ini tanpa setlist akun.")}
+ ${c("Media & cache","g","Siap",med+" sumber media di susunan.")}
+ ${c("Cadangan otomatis",savedAt?"g":"",savedAt?"Tersimpan":"Belum ada perubahan",savedAt?"Terakhir berhasil "+hm(savedAt)+" di browser ini.":"Tersimpan saat susunan berubah.")}
+ ${c("Perangkat operator","","Opsional",`Uji mikrofon dan kamera bila diperlukan. ${B("uji","Uji perangkat")}`)}</div></details>`}
+const openP=id=>{hideR=false;rtab="siap";open_[id]=true;operator()};
+Object.assign(A,{
+ nama:()=>{const n=prompt("Nama sesi",S.name);if(n?.trim()){S.name=n.trim();save("sesi",load("sesi",[]).map(x=>x.code===code?{...x,name:S.name}:x));up()}},
+ cari:()=>{hideL=false;operator();$("#cari2").focus()},fokus:()=>$("#cari").focus(),
+ semua:()=>{hideL=false;operator();$(".tools").style.outline="2px solid #2864cc"},
+ pimpin:()=>open("#pemimpin/"+code),
+ remote:()=>{remoteOn=confirm("Izinkan remote HP? Siapa pun yang tahu kode sesi bisa mengendalikan slide.");if(remoteOn)prompt("Buka di HP:",location.origin+location.pathname+"#remote/"+code)},
+ perangkat:()=>openP("a1"),sehat:()=>openP("a1"),atur:()=>openP("a2"),panel:()=>{hideR=false;rtab="panel";operator()},
+ tiga:()=>["proyektor","pemimpin","musik"].forEach(v=>open("#"+v+"/"+code,v,"width=800,height=450")),
+ malam:()=>{light=!light;operator()},abu:()=>{night="";light=false;operator()},biru:()=>{night="#0f1a2e";light=false;operator()},hitam:()=>{night="#000";light=false;operator()},
+ besar:()=>{zoom=Math.min(1.5,zoom+.1);operator()},kecil:()=>{zoom=Math.max(.7,zoom-.1);operator()},normal:()=>{zoom=1;operator()},
+ biasa:()=>{zoom=1;night="";light=lock=hideL=hideR=false;operator()},
+ panduan:()=>alert("1. Susun item di kiri.\n2. Buka Proyektor dan Pemusik.\n3. Klik slide untuk preview, Enter untuk tayang."),
+ baruan:()=>alert("27 Des 2026: menu lengkap, Cek Sebelum Tayang, layar Pemimpin, Remote HP."),
+ uji:async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true,video:true});alert("Berhasil: "+s.getTracks().map(t=>t.label).join(", "));s.getTracks().forEach(t=>t.stop())}catch{alert("Kamera/mikrofon tidak tersedia atau ditolak")}}});
+const op1=operator;operator=function(){op1();const e=$(".st");e.style.zoom=zoom;e.style.height=100/zoom+"vh";if(night)e.style.background=night;e.style.filter=light?"invert(.92) hue-rotate(180deg)":""};
+const st0=status;let lastP;status=function(){st0();const p=on_("proyektor");if(p!==lastP){lastP=p;if($(".st")&&!$("dialog")?.open&&!$(".menu[open]")&&!/INPUT/.test(document.activeElement.tagName))operator()}};
+addEventListener("click",e=>{document.querySelectorAll(".menu[open]").forEach(m=>{if(!m.contains(e.target)||e.target.closest("button"))m.open=false})},true);
+addEventListener("keydown",e=>{if(view!=="op"||$("dialog")?.open)return;
+ if(e.altKey&&e.code==="KeyL"){e.preventDefault();run("kunci")}
+ else if(e.ctrlKey&&["+","=","-","0"].includes(e.key)){e.preventDefault();run(e.key==="-"?"kecil":e.key==="0"?"normal":"besar")}
+ else if(e.key==="?"&&!/INPUT|TEXTAREA/.test(e.target.tagName))run("help")});
+const r1=render;render=function(){
+ if(view==="pemimpin"){const a=slides(),i=a.findIndex(y=>y.s===S.live?.s&&y.p===S.live?.p);app.innerHTML=`<div class="full" style="flex-direction:column;gap:4vh;font-size:4vw"><div>${esc(liveText())}</div><div style="opacity:.5;font-size:.6em">Berikut: ${esc(slideText(a[i+1]))}</div></div>`;return}
+ if(view==="remote"){app.innerHTML=`<div class="wrap" style="display:grid;gap:12px;padding-top:20px"><p style="white-space:pre-line">${esc(liveText())||"—"}</p>${[["prev","‹ Sebelumnya"],["next","Berikutnya ›"],["blank","Blank"]].map(([k,l])=>`<button class="p" style="padding:28px" data-c="${k}">${l}</button>`).join("")}<p class="mut">Operator harus mengizinkan lewat Layar → Remote HP.</p></div>`;app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>send({type:"cmd",k:b.dataset.c}));return}
+ r1()};
+if(view)render();
+</script></body></html>
