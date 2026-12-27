@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio Pelayanan</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <style>
 :root{--navy:#0b1c40;--blue:#0b63ae;--ink:#0a1a35;--mut:#657085;--bg:#f4f6fa;--line:#dbe1ea;--g:linear-gradient(90deg,#0b63ae,#2b9bd6,#12a38a,#7b5cd6)}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
@@ -23,8 +23,8 @@ button.p{background:var(--blue);border-color:var(--blue);color:#fff}button.on{ou
 @media(max-width:800px){.cols{grid-template-columns:1fr}h1{font-size:30px}}
 </style></head><body><main id="app"></main>
 <script>
-// Isi dua nilai ini (Supabase > Project Settings > API) agar sinkron antarperangkat.
-const SUPABASE_URL = "", SUPABASE_ANON_KEY = "";
+// Isi dua nilai ini (URL dan publishable key: Supabase > Project Settings > API Keys) agar sinkron antarperangkat.
+const SUPABASE_URL = "https://otkeghbiehfumtyivikx.supabase.co", SUPABASE_KEY = "sb_publishable_NA-e8Ex_j3jq6i1HIWVnkg_iH8QlDaG";
 const $=s=>document.querySelector(s), app=$("#app");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
@@ -36,7 +36,7 @@ function connect(){
   const host=view==="op";
   const recv=m=>{if(m.type==="hello"&&host)send({type:"state",S});if(m.type==="state"&&!host){S=m.S;render()}};
   if(SUPABASE_URL&&window.supabase){
-    const ch=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY).channel("ibadah-"+code);
+    const ch=supabase.createClient(SUPABASE_URL,SUPABASE_KEY).channel("ibadah-"+code);
     ch.on("broadcast",{event:"m"},p=>recv(p.payload));
     send=m=>ch.send({type:"broadcast",event:"m",payload:m});
     ch.subscribe(s=>{if(s==="SUBSCRIBED")send(host?{type:"state",S}:{type:"hello"})});
