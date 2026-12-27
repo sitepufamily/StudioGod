@@ -42,15 +42,24 @@ const blank=()=>({name:"",songs:[],live:null,black:false});
 let [view,code]=location.hash.slice(1).split("/"), S=blank(), sel=0, tr=0, send=()=>{};
 
 var net="",netAt,remoteOn=false,savedAt;
+var sb=SUPABASE_URL&&window.supabase?supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:"pkce"}}):null, denied=false;
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(n=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n%32]).join("");
 function connect(){
   const host=view==="op";
-  const recv=m=>{if(m.type==="ping"&&host){seen[m.role]=Date.now();status()}if(m.type==="hello"&&host)send({type:"state",S});if(m.type==="cmd"&&host&&remoteOn&&["prev","next","blank"].includes(m.k))A[m.k]();if(m.type==="state"&&!host){S=m.S;render()}};
+  const recv=(m,trusted=true)=>{if(!trusted&&m.type!=="ping"&&m.type!=="hello")return;if(m.type==="ping"&&host){seen[m.role]=Date.now();status()}if(m.type==="hello"&&host)send({type:"state",S});if(m.type==="cmd"&&host&&remoteOn&&["prev","next","blank"].includes(m.k))A[m.k]();if(m.type==="state"&&!host){S=m.S;render()}};
   if(host)setInterval(status,4000);else setInterval(()=>send({type:"ping",role:view}),5000);
-  if(SUPABASE_URL&&window.supabase){
-    const ch=supabase.createClient(SUPABASE_URL,SUPABASE_KEY).channel("ibadah-"+code);
-    ch.on("broadcast",{event:"m"},p=>recv(p.payload));
-    send=m=>ch.send({type:"broadcast",event:"m",payload:m});
-    ch.subscribe(s=>{net=s;netAt=new Date();if(host&&$(".st"))operator();if(s==="SUBSCRIBED")send(host?{type:"state",S}:{type:"hello"})});
+  if(sb){
+    // live-: privat, hanya operator yang boleh mengirim. up-: publik, hanya untuk ping/hello dari layar.
+    const live=sb.channel("live-"+code,{config:{private:true,broadcast:{ack:true}}}), back=sb.channel("up-"+code);
+    live.on("broadcast",{event:"m"},p=>recv(p.payload));
+    back.on("broadcast",{event:"m"},p=>recv(p.payload,false));
+    let ready=false;
+    send=m=>{const msg={type:"broadcast",event:"m",payload:m};
+      if(m.type==="ping"||m.type==="hello")return back.send(msg);
+      if(!ready)return;
+      Promise.resolve(live.send(msg)).then(r=>{const d=r!=="ok";if(host&&d!==denied){denied=d;if($(".st")&&!$("dialog")?.open)operator()}})};
+    back.subscribe();
+    Promise.resolve(sb.auth.getSession?.()).then(()=>sb.realtime?.setAuth()).finally(()=>live.subscribe(s=>{net=s;netAt=new Date();ready=s==="SUBSCRIBED";if(ready)send(host?{type:"state",S}:{type:"hello"});if(host&&$(".st"))operator()}));
   }else{
     const bc=new BroadcastChannel("ibadah-"+code);
     bc.onmessage=e=>recv(e.data); send=m=>bc.postMessage(m);
@@ -80,7 +89,7 @@ function home(){
   <div class="row"><button id="ex">Unduh cadangan</button><label class="mut">Pulihkan cadangan <input type="file" id="im" accept=".json"></label></div></div>
   <div class="card"><h2>Riwayat ibadah</h2>${list.map(s=>{const d=load("s_"+s.code,blank());return`<p>${esc(s.name)} <span class="mut">${s.date}, ${(d.shown||[]).length} lagu tayang</span></p>`}).join("")||'<p class="mut">Belum ada riwayat.</p>'}</div></div>
   <div class="card"><h2>Satu sesi, semua perangkat</h2><p><b>Operator</b><br><span class="mut">Pilih lagu dan tampilkan ke jemaat.</span></p><p><b>Proyektor</b><br><span class="mut">Lirik saja, layar penuh.</span></p><p><b>Pemusik</b><br><span class="mut">Chord dan transpose sendiri.</span></p></div></div>`;
-  $("#mk").onclick=()=>{const c=Math.random().toString(36).slice(2,8).toUpperCase(),name=$("#nm").value.trim()||"Ibadah";
+  $("#mk").onclick=()=>{const c=newCode(),name=$("#nm").value.trim()||"Ibadah";
     save("sesi",[{code:c,name,date:new Date().toLocaleDateString("id-ID")},...list]);save("s_"+c,{...blank(),name});location.hash="op/"+c};
   app.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{const c=$("#kd").value.trim().toUpperCase();c?location.hash=b.dataset.j+"/"+c:$("#kd").focus()});
   app.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>location.hash="op/"+b.dataset.o);
@@ -148,7 +157,6 @@ render();
 </script><style>.menu{position:relative}.menu summary{cursor:pointer;list-style:none}.menu div{position:absolute;z-index:9;background:#222;border:1px solid #444;min-width:190px;display:grid}.op details button{margin:3px}.grid.teks button,.grid.list button{aspect-ratio:auto;text-align:left}</style><script>
 // ===== Fitur lengkap layar operator =====
 let open_={},tab="rundown",rtab="siap",mode="grid",gs=170,lock=false,q="",hideL=false,hideR=false,notes=[],user=null,stream=null,midi="";
-const sb=SUPABASE_URL&&window.supabase?supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:"pkce"}}):null;
 sb?.auth.onAuthStateChange((_,s)=>{user=s?.user||null});
 const add=(title,text)=>{sel=S.songs.push({title,text})-1;pv={s:sel,p:0};up()};
 const chunk=(t,n)=>t.replace(/\r/g,"").split("\n").filter(x=>x.trim()).reduce((a,l,i)=>a+(i?(i%n?"\n":"\n\n"):"")+l,"");
@@ -307,7 +315,7 @@ addEventListener("keydown",e=>{if(view!=="op"||$("dialog")?.open)return;
  else if(e.key==="?"&&!/INPUT|TEXTAREA/.test(e.target.tagName))run("help")});
 const r1=render;render=function(){
  if(view==="pemimpin"){const a=slides(),i=a.findIndex(y=>y.s===S.live?.s&&y.p===S.live?.p);app.innerHTML=`<div class="full" style="flex-direction:column;gap:4vh;font-size:4vw"><div>${esc(liveText())}</div><div style="opacity:.5;font-size:.6em">Berikut: ${esc(slideText(a[i+1]))}</div></div>`;return}
- if(view==="remote"){app.innerHTML=`<div class="wrap" style="display:grid;gap:12px;padding-top:20px"><p style="white-space:pre-line">${esc(liveText())||"—"}</p>${[["prev","‹ Sebelumnya"],["next","Berikutnya ›"],["blank","Blank"]].map(([k,l])=>`<button class="p" style="padding:28px" data-c="${k}">${l}</button>`).join("")}<p class="mut">Operator harus mengizinkan lewat Layar → Remote HP.</p></div>`;app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>send({type:"cmd",k:b.dataset.c}));return}
+ if(view==="remote"){app.innerHTML=`<div class="wrap" style="display:grid;gap:12px;padding-top:20px"><p style="white-space:pre-line">${esc(liveText())||"—"}</p>${[["prev","‹ Sebelumnya"],["next","Berikutnya ›"],["blank","Blank"]].map(([k,l])=>`<button class="p" style="padding:28px" data-c="${k}">${l}</button>`).join("")}<p class="mut">HP ini harus masuk dengan akun operator, dan operator mengizinkan lewat Layar → Remote HP.</p></div>`;app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>send({type:"cmd",k:b.dataset.c}));return}
  r1()};
 if(view)render();
 </script><style>.L.sesi .hd,.L.sesi .act,.L.sesi>.find{display:none}.L.sesi .list{justify-content:flex-start;gap:8px}dialog.m{width:485px;max-width:95vw;max-height:94vh;padding:0;background:#1f1f1f;color:#eee;border:1px solid #ccc;border-radius:12px;font:13px Inter,system-ui,sans-serif}dialog.m[open]{display:flex;flex-direction:column}dialog.m::backdrop{background:#0b1c40aa}.mh{display:flex;justify-content:space-between;padding:12px 20px;background:linear-gradient(120deg,#0b1c40,#1668b5);border-radius:12px 12px 0 0}.mh h2{margin:4px 0}.mb{overflow:auto;padding:16px 20px}.fs{border:1px solid #333;border-radius:5px;padding:11px;margin-bottom:11px}.fs input:not([type=checkbox],[type=radio]),.fs select,.fs textarea{display:block;width:100%;margin-top:6px;background:#1c1c1e;color:#eee}.fs label{display:block}.note{background:#2b2118;border-color:#73502a}.lay{border:1px solid #444;border-radius:5px;padding:10px;width:128px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.g2 label{display:block;padding:1px 0}fieldset{border:1px solid #333}legend{background:#0b63ae;border-radius:4px;padding:2px 6px}.mf{display:flex;gap:8px;align-items:center;padding:12px 20px}.mf span{flex:1}dialog.m button,.L.sesi .ck button{background:#29292b;color:#eee;border:1px solid #444;border-radius:4px;padding:7px 12px;font-size:12px}dialog.m button.p{background:#2864cc}</style><script>
@@ -346,7 +354,7 @@ const cam0=camBox;camBox=async function(el){if(view==="op")return cam0(el);const
  e.style.cssText="position:absolute;object-fit:cover;"+css[0];t.style.cssText="z-index:1;"+css[1];el.append(e,t)};
 const r2=render;render=function(){const x=view==="pemimpin"&&S.songs[S.live?.s];r2();if(x?.note)$(".full").insertAdjacentHTML("beforeend",`<div style="text-align:left;font-size:2.4vw;color:#ffc46b;border-top:2px solid;padding-top:2vh">${esc(x.note)}</div>`)};
 Object.assign(A,{buka:()=>{const c=prompt("Kode sesi")?.trim().toUpperCase();if(c)location.hash="op/"+c},
- sesibaru:()=>{const n=prompt("Nama sesi","Ibadah Minggu")?.trim();if(!n)return;const c=Math.random().toString(36).slice(2,8).toUpperCase();save("sesi",[{code:c,name:n,date:new Date().toLocaleDateString("id-ID")},...load("sesi",[])]);save("s_"+c,{...blank(),name:n});location.hash="op/"+c}});
+ sesibaru:()=>{const n=prompt("Nama sesi","Ibadah Minggu")?.trim();if(!n)return;const c=newCode();save("sesi",[{code:c,name:n,date:new Date().toLocaleDateString("id-ID")},...load("sesi",[])]);save("s_"+c,{...blank(),name:n});location.hash="op/"+c}});
 const card=(t,d,b)=>`<div class="ck"><b>${t}</b><p>${d}</p>${b}</div>`;
 const sesiTab=()=>`<small>Sesi ini · <span style="opacity:.5">Download Offline</span></small><p>Sesi adalah satu ruang tayang. Proyektor, pemusik, dan HP masuk ke sesi lewat kode.</p><div class="row">${B("buka","Buka sesi…")}${B("sesibaru","Sesi baru")}</div>${card("Ruang pelayanan","Untuk tim gereja: operator lain membuka sesi lewat akun.","<button disabled>Tautkan (belum tersedia)</button>")}${card("Akun saya","Susunan tersimpan di akun Anda dan bisa dimuat di perangkat lain.",B("naik","Simpan susunan ke akun saya"))}`;
 const op2=operator;operator=function(){op2();if(tab==="sesi")$(".L").classList.add("sesi")};
@@ -382,6 +390,9 @@ A.media=()=>{if(!sb)return localMedia();
    if(error){alert(f.name+": gagal diunggah ("+error.message+")");continue}
    S.songs.push({title:f.name,text:`@media ${bk.getPublicUrl(path).data.publicUrl} ${f.type.startsWith("video")?"video":"image"}`})}
   if(S.songs.length>at){sel=at;pv={s:at,p:0};up();alert((S.songs.length-at)+" berkas terunggah")}};i.click()};
+const op5=operator;operator=function(){op5();if(sb&&(!user||denied))$(".st>section")?.insertAdjacentHTML("afterbegin",`<div style="background:#7a4a00;color:#fff;padding:8px 14px">⚠ ${user?"Akun ini belum diizinkan menyiarkan. Cek email di kunci.sql.":"Belum masuk: layar lain tidak akan berubah."} <button data-login>${user?"Keluar":"Masuk dengan Google"}</button></div>`);const b=$("[data-login]");if(b)b.onclick=()=>user?A.out():cloud(false)};
+const r4=render;render=function(){r4();if(view==="remote"&&sb&&!user){app.querySelector(".wrap")?.insertAdjacentHTML("afterbegin",'<button id="lg">Masuk dengan Google, lalu buka lagi link ini</button>');$("#lg").onclick=()=>cloud(false)}};
+sb?.auth.onAuthStateChange(()=>setTimeout(()=>{if(view==="op"||view==="remote")render()},0));
 if(view)render();
 </script><style>.st header{gap:5px;padding:0 8px}.st header h1{min-width:208px}header .find{width:247px;flex:0 1 247px}.st header .ic{min-width:32px;width:32px;height:32px;padding:0}.st header button{height:32px}.st header .dv{width:102px;justify-content:center;gap:10px}.st header [data-k=proy]{width:102px}.st header [data-k=kunci]:not(.ic){width:93px}.st header .out{margin-left:8px}
 .dv small::before{content:"";display:inline-block;width:6px;height:6px;border-radius:9px;background:#888;margin-right:3px}.dv.p small::before{background:#e33;box-shadow:0 0 0 1px #fff}
