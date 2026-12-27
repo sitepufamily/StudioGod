@@ -401,34 +401,7 @@ if(view)render();
 .st .ctl>button,.st .cm button{font-size:13.5px}.ctl>button{height:40px}.ctl kbd{margin-left:4px}
 .dot{width:7px;height:7px;border-radius:9px;background:#f0b429;margin-left:2px}.pro{font-style:normal;font-weight:700;background:#3b2b63;color:#c7b0ff;border-radius:3px;padding:2px 6px;margin-right:4px}
 .st .sw{appearance:none;width:32px;height:18px;border-radius:9px;background:#444;position:relative;margin:0 4px 0 0;padding:0}.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:9px;background:#fff}.sw:checked{background:#2864cc}.sw:checked::after{left:16px}
-.st .empty button{font-size:14px;padding:9px 15px}.st .tools button{white-space:nowrap;padding:4px 8px}.hd small{font-weight:700;font-size:13px;background:#29292b;padding:3px 9px;border-radius:4px}.L>.find>svg{background:#2864cc;border-radius:4px;padding:4px;width:23px;height:23px;box-sizing:border-box}.acc summary{height:47px;box-sizing:border-box;font-size:14px}.sh [data-k=naikkan],.sh [data-k=hapus]{display:none!important}</style><style>.st header{grid-area:2/2/3/4}.st .R{grid-area:3/3/4/4}.st header .find{flex:0 0 247px;box-sizing:border-box}.st .ctl span{white-space:nowrap}.st .ctl [data-k=blank]{padding:5px}.st .sh{height:66px;box-sizing:border-box}.st #gs{width:64px!important;height:25px;padding:0 4px}.st .empty.big{margin-top:68px;box-sizing:border-box;height:170px}</style><style>.st .ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.st .ctl [data-k=hide] span{white-space:normal;line-height:1.15}.st #gs{flex:none}</style><style>.st #gs{width:76px!important}</style><script>
-function ident(){const n={proyektor:"Layar proyektor",musik:"Pemusik",pemimpin:"Layar pemimpin",obs:"Siaran (OBS)",remote:location.hash.endsWith("/pembicara")?"Remote pembicara":"Remote HP"}[view];if(!n)return;
-  const d=document.createElement("div");d.textContent=n;d.style.cssText="position:fixed;inset:0;margin:auto;width:max-content;height:max-content;max-width:90vw;padding:20px 32px;border-radius:12px;background:#2864cc;color:#fff;font:700 32px system-ui;z-index:999";document.body.append(d);setTimeout(()=>d.remove(),5000)}
-const DEV=[["proyektor","monitor","Layar proyektor","Belum terhubung"],["musik","user","Pemusik","Opsional"],["pemimpin","message-square","Layar pemimpin / pengkhotbah","Opsional"],["obs","video","Siaran (OBS)","Opsional"],["remote","smartphone","Remote HP","Opsional",1],["pembicara","user-round","Remote pembicara","Opsional",1]];
-const made={};
-function devBody(){const on=DEV.filter(d=>on_(d[0]));
-  return DEV.map(([r,ic,n,s,at])=>`<div class="dv"><span class="di"><i data-lucide="${ic}"></i></span><span class="dn"><b>${n}</b><small>${on_(r)?"Terhubung":at?s+" · "+(made[r]?"tautan dibuat":"belum dibuat"):s}</small></span>${at?`<button data-d="${r}">Atur</button>`:""}<span class="dt ${on_(r)?"g":""}"></span></div>`).join("")+
-  `<div class="dh"><b>Tersambung sekarang</b><button data-d="ident" ${on.length?"":"disabled"}>Tunjukkan nama layar</button></div>${on.map(d=>`<div class="dv"><span class="dn"><b>${d[2]}</b></span><span class="dt g"></span></div>`).join("")||'<small class="mut">Belum ada perangkat.</small>'}`}
-function devPaint(){const d=$("#a6");if(!d)return;const p=on_("proyektor"),html=devBody(),e=d.querySelector(".db");
-  if(e.dataset.h===html)return;e.dataset.h=html;e.innerHTML=html;const b=d.querySelector(".bd");b.textContent=p?"● Proyektor terhubung":"● Proyektor belum terhubung";b.className="bd"+(p?" g":"");window.lucide?.createIcons()}
-function devPanel(){const a=$("#a1");if(!a||$("#a6"))return;
-  a.insertAdjacentHTML("afterend",`<details class="acc" id="a6" ${open_.a6===false?"":"open"}><summary><span class="di hi"><i data-lucide="monitor-smartphone"></i></span><span><b>Status Perangkat</b><em class="bd"></em></span></summary><div class="db"></div></details>`);
-  const d=$("#a6");d.ontoggle=()=>open_.a6=d.open;
-  d.onclick=e=>{const k=e.target.closest("[data-d]")?.dataset.d;if(!k)return;
-    if(k==="ident")return send({type:"ident"});
-    if(!confirm("Izinkan remote? HP harus masuk dengan akun operator."))return;
-    remoteOn=true;made[k]=1;prompt("Buka di HP:",location.origin+location.pathname+"#remote/"+code+(k==="pembicara"?"/pembicara":""));devPaint()};
-  devPaint()}
-const opD=operator;operator=function(){opD();devPanel()};
-if(view==="op"){operator();setInterval(devPaint,3000)}
-</script>
-<style>
-#a6 summary{height:auto;align-items:flex-start}#a6 em{display:block;width:max-content;margin-top:6px;padding:2px 8px;border-radius:4px;font:600 11px system-ui;background:#43351c;color:#ffd37a}#a6 em.g{background:#173b29;color:#7ee2a8}
-#a6 .db{display:block}.di{width:30px;height:30px;flex:none;border-radius:6px;background:#eef3ff;color:#2864cc;display:flex;align-items:center;justify-content:center}.di svg{width:16px;height:16px}.di.hi{background:#1466ad;color:#fff}
-.dv{display:flex;align-items:center;gap:10px;border:1px solid #383838;border-radius:4px;padding:8px 10px;margin-bottom:4px}.dn{flex:1;min-width:0}.dn b{display:block;font-size:12.5px}.dn small{font-size:11px;opacity:.7}
-.dt{width:8px;height:8px;border-radius:4px;background:#cbd5e1;flex:none}.dt.g{background:#22c55e}.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px;font-size:12.5px}
-</style>
-</body></html>
+.st .empty button{font-size:14px;padding:9px 15px}.st .tools button{white-space:nowrap;padding:4px 8px}.hd small{font-weight:700;font-size:13px;background:#29292b;padding:3px 9px;border-radius:4px}.L>.find>svg{background:#2864cc;border-radius:4px;padding:4px;width:23px;height:23px;box-sizing:border-box}.acc summary{height:47px;box-sizing:border-box;font-size:14px}.sh [data-k=naikkan],.sh [data-k=hapus]{display:none!important}</style><style>.st header{grid-area:2/2/3/4}.st .R{grid-area:3/3/4/4}.st header .find{flex:0 0 247px;box-sizing:border-box}.st .ctl span{white-space:nowrap}.st .ctl [data-k=blank]{padding:5px}.st .sh{height:66px;box-sizing:border-box}.st #gs{width:64px!important;height:25px;padding:0 4px}.st .empty.big{margin-top:68px;box-sizing:border-box;height:170px}</style><style>.st .ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.st .ctl [data-k=hide] span{white-space:normal;line-height:1.15}.st #gs{flex:none}</style><style>.st #gs{width:76px!important}</style></body></html>
 <style>
 .mh{align-items:center;gap:14px}.mh>div{flex:1}
 .lays{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}.lays label{border:1px solid #3c3c40;border-radius:5px;padding:5px;text-align:center;font-weight:600;cursor:pointer}.lays label:has(:checked){border-color:#2864cc;background:#1d2a44}.lays input{position:absolute;opacity:0}
@@ -723,3 +696,42 @@ function guide(){const d=win("Panduan operator",["Tambah item lewat tombol + ata
 A.notif=()=>A.pref("Notifikasi");
 addEventListener("keydown",e=>{if(view==="op"&&e.key==="?"&&!$("dialog[open]")&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))A.help()});
 </script>
+<script>
+function ident(){const n={proyektor:"Layar proyektor",musik:"Pemusik",pemimpin:"Layar pemimpin",obs:"Siaran (OBS)",remote:location.hash.endsWith("/pembicara")?"Remote pembicara":"Remote HP"}[view];if(!n)return;
+  const d=document.createElement("div");d.textContent=n;d.style.cssText="position:fixed;inset:0;margin:auto;width:max-content;height:max-content;max-width:90vw;padding:20px 32px;border-radius:12px;background:#2864cc;color:#fff;font:700 32px system-ui;z-index:999";document.body.append(d);setTimeout(()=>d.remove(),5000)}
+const DEV=[["proyektor","monitor","Layar proyektor","Belum terhubung"],["musik","user","Pemusik","Opsional"],["pemimpin","message-square","Layar pemimpin / pengkhotbah","Opsional"],["obs","video","Siaran (OBS)","Opsional"],["remote","smartphone","Remote HP","Opsional",1],["pembicara","user-round","Remote pembicara","Opsional",1]];
+const made={};
+function devBody(){const on=DEV.filter(d=>on_(d[0]));
+  return DEV.map(([r,ic,n,s,at])=>`<div class="dvc"><span class="di"><i data-lucide="${ic}"></i></span><span class="dn"><b>${n}</b><small>${on_(r)?"Terhubung":at?s+" · "+(made[r]?"tautan dibuat":"belum dibuat"):s}</small></span>${at?`<button data-d="${r}">Atur</button>`:""}<span class="dt ${on_(r)?"g":""}"></span></div>`).join("")+
+  `<div class="dh"><b>Tersambung sekarang</b><button data-d="ident" ${on.length?"":"disabled"}>Tunjukkan nama layar</button></div>${on.map(d=>`<div class="dvc"><span class="dn"><b>${d[2]}</b></span><span class="dt g"></span></div>`).join("")||'<small class="mut">Belum ada perangkat.</small>'}`}
+const head=(ic,t,badge)=>`<span class="di hi"><i data-lucide="${ic}"></i></span><span><b>${t}</b>${badge?'<em class="bd"></em>':""}</span>`;
+function cekPaint(){const a=$("#a1"),b=a?.querySelector("summary .bd");if(!b)return;const n=(sb&&net!=="SUBSCRIBED"?1:0)+(on_("proyektor")?0:1),t=n?`● ${n} perlu dicek`:"● Siap tayang";
+  if(b.textContent!==t){b.textContent=t;b.className="bd"+(n?"":" g");a.classList.toggle("warn",!!n)}}
+function splitCards(){const a=$("#a1");if(!a||$("#a7"))return;const box=a.querySelector(":scope>div");
+  a.querySelector("summary").innerHTML=head("shield-check","Cek Sebelum Tayang",1);box.querySelector(":scope>b")?.remove();
+  a.insertAdjacentHTML("afterend",`<details class="acc" id="a7" ${open_.a7?"open":""}><summary>${head("link","Sambungkan Perangkat")}</summary><div></div></details>`);
+  const s=$("#a7");s.ontoggle=()=>open_.a7=s.open;
+  let x=[...box.children].find(e=>e.textContent==="Sambungkan Perangkat");if(x){let y=x.nextSibling;x.remove();while(y){const z=y.nextSibling;s.lastElementChild.append(y);y=z}}}
+function devPaint(){cekPaint();const d=$("#a6");if(!d)return;const p=on_("proyektor"),html=devBody(),e=d.querySelector(".db");
+  if(e.dataset.h===html)return;e.dataset.h=html;e.innerHTML=html;const b=d.querySelector(".bd");b.textContent=p?"● Proyektor terhubung":"● Proyektor belum terhubung";b.className="bd"+(p?" g":"");window.lucide?.createIcons()}
+function devPanel(){splitCards();const a=$("#a7");if(!a||$("#a6"))return;
+  a.insertAdjacentHTML("afterend",`<details class="acc" id="a6" ${open_.a6===false?"":"open"}><summary>${head("monitor-smartphone","Status Perangkat",1)}</summary><div class="db"></div></details>`);
+  const d=$("#a6");d.ontoggle=()=>open_.a6=d.open;
+  d.onclick=e=>{const k=e.target.closest("[data-d]")?.dataset.d;if(!k)return;
+    if(k==="ident")return send({type:"ident"});
+    if(!confirm("Izinkan remote? HP harus masuk dengan akun operator."))return;
+    remoteOn=true;made[k]=1;prompt("Buka di HP:",location.origin+location.pathname+"#remote/"+code+(k==="pembicara"?"/pembicara":""));devPaint()};
+  devPaint()}
+const opD=operator;operator=function(){opD();devPanel()};
+if(view==="op"){operator();setInterval(devPaint,3000)}
+</script>
+<style>
+#a1,#a6,#a7{margin:8px 8px 0;background:#242427;border:0;border-left:2px solid transparent;border-radius:4px}#a1.warn{border-left-color:#d99a2b}
+#a1 summary,#a6 summary,#a7 summary{height:auto;min-height:58px;align-items:flex-start;padding:14px 12px}#a1 summary b,#a6 summary b,#a7 summary b{line-height:30px}
+#a1 summary::after,#a6 summary::after,#a7 summary::after{content:"";margin:9px 4px 0 auto;width:6px;height:6px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#a1[open] summary::after,#a6[open] summary::after,#a7[open] summary::after{transform:rotate(225deg);margin-top:13px}
+#a1 em,#a6 em{display:block;width:max-content;margin-top:6px;padding:2px 8px;border-radius:4px;font:600 11px system-ui;background:#43351c;color:#ffd37a}#a1 em.g,#a6 em.g{background:#173b29;color:#7ee2a8}
+#a6 .db{display:block}.di{width:30px;height:30px;flex:none;border-radius:6px;background:#eef3ff;color:#2864cc;display:flex;align-items:center;justify-content:center}.di svg{width:16px;height:16px}.di.hi{background:#0f766e;color:#fff}#a6 .di.hi{background:#1466ad}
+.dvc{min-height:46px;box-sizing:border-box;display:flex;align-items:center;gap:10px;border:1px solid #383838;border-radius:4px;padding:8px 10px;margin-bottom:4px}.dn{flex:1;min-width:0}.dn b{display:block;font-size:12.5px}.dn small{font-size:11px;opacity:.7}
+.dt{width:8px;height:8px;border-radius:4px;background:#cbd5e1;flex:none}.dt.g{background:#22c55e}.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px;font-size:12.5px}
+</style>
