@@ -503,3 +503,58 @@ function links(){const box=$("#a1>div");if(!box||box.querySelector(".qr"))return
   on(box,"[data-ln]",e=>navigator.clipboard.writeText(u(e.dataset.ln)).then(()=>e.textContent="Tersalin ✓"))}
 const opX=operator;operator=function(){opX();links();look()};if(view==="op")operator();
 </script>
+<style>
+dialog.set{width:800px;max-width:96vw;height:692px;max-height:94vh;font-family:Inter,system-ui,sans-serif}
+dialog.set .mh{background:#1f1f1f;border-bottom:1px solid #383838;padding:15px 20px;justify-content:flex-start;gap:12px}dialog.set .mh>div{flex:1}dialog.set .mh h2{font-size:18px;margin:0}dialog.set .mh small{color:#bbb}dialog.set .mh [data-x]{background:none;border:0;font-size:18px}
+dialog.set .gi{width:36px;height:36px;border-radius:8px;background:#2864cc;display:flex;align-items:center;justify-content:center;flex:none}
+dialog.set .mb{padding:0;display:grid;grid-template-columns:1fr 1fr;flex:1}.sc{padding:18px 21px}.sc+.sc{border-left:1px solid #383838}
+.sc h4{color:#8ab8ff;font-size:14px;margin:0 0 10px;display:flex;justify-content:space-between}.sc h4:not(:first-child){margin-top:20px}
+.cd{background:#27272a;border-radius:6px;padding:10px 12px;margin-bottom:9px}.cd small{display:block;color:#bbb;font-size:11.5px}
+dialog.set .nav{display:flex;align-items:center;gap:13px;width:100%;text-align:left;border:0;background:#27272a;border-radius:6px;padding:10px 12px;margin-bottom:7px;min-height:38px}.nav span{flex:1;font-weight:600;font-size:12.5px}.nav small{display:block;font-weight:400;color:#bbb}
+.nav svg,.cd svg{width:16px;height:16px;color:#8ab8ff;flex:none}
+.tg{display:flex;align-items:center;gap:13px;min-height:53px;cursor:pointer}.tg span{flex:1;font-weight:600}.tg input{appearance:none;width:31px;height:18px;flex:none;border-radius:9px;background:#666;position:relative;padding:0;border:0}.tg input::after{content:"";position:absolute;width:14px;height:14px;border-radius:7px;background:#fff;top:2px;left:2px}.tg input:checked{background:#1670d0}.tg input:checked::after{left:15px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:6px}.seg button{padding:5px!important}dialog.set .seg button.sel{border-color:#5b9dff;background:#1d2a44}
+.dot{display:inline-block;width:11px;height:11px;border-radius:6px;border:1px solid #555;margin-right:6px}
+.sc h4 a{color:#8ab8ff;text-decoration:none}dialog.set .mh [data-x]:focus{outline:0}.sc .cd>div+div{margin-top:8px}
+.bdg{float:right;background:#1d3557;color:#9cc8ff;border-radius:3px;padding:0 7px;font-size:12px}.sc input[type=range]{width:100%;padding:0}
+.light .op{filter:invert(1) hue-rotate(180deg)}.light .op .screen{filter:invert(1) hue-rotate(180deg)}
+.nobar .op>header:first-child,.nobar .op>footer{display:none}.lite .screen video,.lite .screen img{visibility:hidden}
+</style><script>
+Object.assign(cfg,Object.assign({bar:true,dark:true,perf:"auto",order:[],off:[],follow:false,per:{}},cfg));
+const I=n=>`<i data-lucide="${n}"></i>`;
+const isLite=()=>cfg.perf==="lite"||(cfg.perf==="auto"&&(navigator.hardwareConcurrency||8)<=4);
+const panels=()=>[...app.querySelectorAll("details.acc")].map(e=>({id:e.id,t:e.querySelector("summary b")?.textContent||e.id,e}));
+const look0=look;look=function(){look0();app.classList.toggle("light",!cfg.dark);app.classList.toggle("nobar",!cfg.bar);app.classList.toggle("lite",isLite());
+  const p=panels(),pos=id=>{const i=cfg.order.indexOf(id);return i<0?99:i};
+  if(p.length){const box=p[0].e.parentNode;[...p].sort((a,b)=>pos(a.id)-pos(b.id)).forEach(x=>{if(x.e.parentNode===box)box.append(x.e);x.e.hidden=cfg.off.includes(x.id)})}};
+A.atur=()=>{
+  const nav=(a,ic,t,s="")=>`<button class="nav" data-a="${a}">${ic?I(ic):""}<span>${t}${s?`<small>${s}</small>`:""}</span>›</button>`;
+  const tg=(k,ic,t,s)=>`<label class="cd tg">${I(ic)}<span>${t}<small>${s}</small></span><input type="checkbox" data-c="${k}" ${cfg[k]?"checked":""}></label>`;
+  const rg=(k,t,a,b)=>`<div>${t}<span class="bdg" data-v="${k}">${cfg[k]} px</span><input type="range" data-r="${k}" min="${a}" max="${b}" value="${cfg[k]}"></div>`;
+  const d=win(`Pengaturan ruang kontrol`,`<div class="sc"><h4>Tampilan</h4>${tg("bar","layout-grid","Tampilan Aplikasi","Tampilkan menu dan bilah status desktop.")}${tg("dark","moon","Mode malam","Gunakan latar gelap di ruang kontrol.")}
+    <div class="cd"><b>Warna malam</b><div class="seg">${[["abu","Abu-abu","#333"],["biru","Biru","#0c1830"],["hitam","Hitam","#000"]].map(([k,t,c])=>`<button data-w="${k}" class="${cfg.warna===k?"sel":""}"><i class="dot" style="background:${c}"></i>${t}</button>`).join("")}</div></div>
+    <div class="cd"><b>Ukuran tampilan</b><small style="float:right">Ctrl + / − / 0</small><p class="row" style="align-items:center;margin:8px 0 0"><button data-z="-10">−</button><b class="bdg">${cfg.zoom}%</b><button data-z="10">+</button><i style="flex:1"></i><button data-z="0">Normal</button></p></div>
+    <h4>Tata letak panel <a href="javascript:void 0" data-reset style="font-size:12px">Reset lebar panel</a></h4><div class="cd">${rg("l","Panel kiri",220,450)}${rg("r","Panel kanan",260,500)}</div>${nav("panel","rows-2","Atur panel kanan","Urutan dan tampilan panel")}${nav("peritem","arrow-up-narrow-wide","Panel per item","Panel yang naik saat lagu, ayat, atau item lain dipilih")}</div>
+   <div class="sc"><h4>Ruang kerja operator</h4>${nav("Ruang kerja","","Preset ruang kerja")}${nav("Pintasan","","Pintasan keyboard")}${nav("Operator","","Latihan &amp; aksesibilitas")}
+    <h4>Kinerja</h4><div class="cd"><b>Kualitas pratinjau</b><small>Mode otomatis mengikuti kemampuan perangkat tanpa mengubah tayangan proyektor. Sekarang: ${isLite()?"ringan":"penuh"}</small><div class="seg">${[["auto","Otomatis"],["full","Penuh"],["lite","Ringan"]].map(([k,t])=>`<button data-p="${k}" class="${cfg.perf===k?"sel":""}">${t}</button>`).join("")}</div></div>
+    <h4>Aplikasi dan bantuan</h4>${nav("sehat","activity","Kesehatan Studio","Periksa dan salin laporan diagnostik")}${nav("log","star","Changelog","Riwayat versi dan pembaruan")}</div>`,800);
+  d.classList.add("set");const h=d.querySelector(".mh h2");h.outerHTML=`<span class="gi">${I("settings")}</span><div><h2>Pengaturan ruang kontrol</h2><small>Perubahan langsung diterapkan di perangkat ini.</small></div>`;
+  window.lucide?.createIcons();
+  const redo=()=>{look();A.atur()};
+  on(d,"[data-w]",e=>{cfg.warna=e.dataset.w;redo()});on(d,"[data-p]",e=>{cfg.perf=e.dataset.p;redo()});
+  on(d,"[data-z]",e=>{const z=+e.dataset.z;cfg.zoom=z?Math.min(130,Math.max(70,cfg.zoom+z)):100;redo()});
+  on(d,"[data-reset]",()=>{cfg.l=250;cfg.r=300;redo()});
+  d.oninput=e=>{const k=e.target.dataset.r;if(k){cfg[k]=+e.target.value;d.querySelector(`[data-v="${k}"]`).textContent=cfg[k]+" px";look()}};
+  d.onchange=e=>{const k=e.target.dataset.c;if(k){cfg[k]=e.target.checked;look()}};
+  on(d,"[data-a]",e=>{const a=e.dataset.a;if(a==="sehat"||a==="log")A[a]();else if(a==="panel")setPanel();else if(a==="peritem")setPer();else A.pref(a)})};
+function setPanel(){const ids=panels(),d=win("Atur panel kanan",`<p>Centang untuk menampilkan panel. Pakai panah untuk mengubah urutan.</p>${ids.map((x,i)=>`<div class="kv"><label><input type="checkbox" data-s="${x.id}" ${cfg.off.includes(x.id)?"":"checked"}> ${esc(x.t)}</label><span><button data-m="${i}" data-d="-1">↑</button> <button data-m="${i}" data-d="1">↓</button></span></div>`).join("")||"<p>Buka tab Persiapan dulu.</p>"}<p class="row"><button data-def>Kembalikan bawaan</button><button class="p" data-ok>Selesai</button></p>`);
+  d.onchange=e=>{const id=e.target.dataset.s;cfg.off=e.target.checked?cfg.off.filter(x=>x!==id):[...cfg.off,id];look()};
+  on(d,"[data-m]",b=>{const a=ids.map(x=>x.id),i=+b.dataset.m,j=i+ +b.dataset.d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];cfg.order=a;look();setPanel()});
+  on(d,"[data-def]",()=>{cfg.order=[];cfg.off=[];look();d.close();operator()});on(d,"[data-ok]",()=>d.close())}
+const kindOf=s=>!s?"":/^@media/.test(s.text)?"Foto dan video":/^@timer/.test(s.text)?"Hitung mundur":/^@kamera/.test(s.text)?"Kamera":s.layout?"Ayat dan teks":"Lagu";
+function setPer(){const p=panels(),d=win("Panel per item",`<div class="kv"><label><input type="checkbox" data-f ${cfg.follow?"checked":""}> Ikuti item yang dipilih</label></div>${["Lagu","Ayat dan teks","Foto dan video","Kamera","Hitung mundur"].map(k=>`<div class="kv"><b>${k}</b><select data-k="${k}"><option value="">Tidak ada</option>${p.map(x=>`<option value="${x.id}" ${cfg.per[k]===x.id?"selected":""}>${esc(x.t)}</option>`).join("")}</select></div>`).join("")}<p>Panel yang dipilih akan terbuka saat jenis item itu dipilih.</p>`);
+  d.onchange=e=>{if("f"in e.target.dataset)cfg.follow=e.target.checked;else cfg.per[e.target.dataset.k]=e.target.value;look()}}
+let lastSel;const opY=operator;operator=function(){const s=S.songs[sel];if(cfg.follow&&s&&s!==lastSel){lastSel=s;const id=cfg.per[kindOf(s)];if(id)open_[id]=true}opY();look()};
+addEventListener("keydown",e=>{if(view!=="op"||!(e.ctrlKey||e.metaKey)||!["+","=","-","0"].includes(e.key))return;e.preventDefault();cfg.zoom=e.key==="0"?100:Math.min(130,Math.max(70,cfg.zoom+(e.key==="-"?-10:10)));look()});
+if(view==="op")operator();
+</script>
