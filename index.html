@@ -154,7 +154,7 @@ const add=(title,text)=>{sel=S.songs.push({title,text})-1;pv={s:sel,p:0};up()};
 const chunk=(t,n)=>t.replace(/\r/g,"").split("\n").filter(x=>x.trim()).reduce((a,l,i)=>a+(i?(i%n?"\n":"\n\n"):"")+l,"");
 const pick=(accept,f)=>{const i=document.createElement("input");i.type="file";i.accept=accept;i.onchange=()=>i.files[0].text().then(t=>f(t,i.files[0].name)).catch(()=>alert("File tidak valid"));i.click()};
 function paint(el,t){const m=t.match(/^@media (https:\/\/\S+)/),c=t.match(/^@timer (\d+)/);
-  if(m){const v=/\.(mp4|webm|ogg)(\?|$)/i.test(m[1]),e=document.createElement(v?"video":"img");e.src=m[1];e.style.cssText="max-width:100%;max-height:100%";if(v)e.autoplay=e.loop=e.muted=true;el.replaceChildren(e)}
+  if(m){const v=/\.(mp4|webm|ogg|mov)(\?|$)/i.test(m[1]),e=document.createElement(v?"video":"img");e.src=m[1];e.style.cssText="max-width:100%;max-height:100%";if(v)e.autoplay=e.loop=e.muted=true;el.replaceChildren(e)}
   else if(c){el.dataset.t=(S.at||Date.now())+c[1]*60000;tick()}else el.textContent=t}
 function tick(){document.querySelectorAll("[data-t]").forEach(e=>{const s=Math.max(0,Math.round((e.dataset.t-Date.now())/1000));e.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")});const k=$("#clk");if(k)k.textContent=new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}
 setInterval(tick,1000);
@@ -360,6 +360,28 @@ ins('#a4 .ex','<em class="pro">PRO</em>');
 if(!S.songs[sel])app.querySelectorAll('.sh [data-k=edit],.sh [data-k=latar],.sh [data-k=pisah]').forEach(b=>b.disabled=true);
 window.lucide?.createIcons()};
 addEventListener('keydown',e=>{if(view!=='op'||$('dialog')?.open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='Delete')run('hapus');if(e.altKey&&e.key==='ArrowUp'){e.preventDefault();run('naikkan')}});
+// Foto/video dari perangkat, disimpan di IndexedDB browser ini
+const idb=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open("ibadah-media",1);o.onupgradeneeded=()=>o.result.createObjectStore("f");o.onerror=()=>no(o.error);o.onsuccess=()=>{const t=o.result.transaction("f",mode),r=f(t.objectStore("f"));t.oncomplete=()=>{o.result.close();ok(r.result)};t.onerror=t.onabort=()=>no(t.error)}});
+const urls={};
+A.media=()=>{const i=document.createElement("input");i.type="file";i.accept="image/*,video/*";i.multiple=true;
+ i.onchange=async()=>{const at=S.songs.length;try{for(const file of i.files){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);await idb("readwrite",s=>s.put(file,id));S.songs.push({title:file.name,text:`@media idb:${id} ${file.type.startsWith("video")?"video":"image"}`})}}catch{alert("Berkas gagal disimpan. Penyimpanan browser mungkin penuh.")}
+  if(S.songs.length>at){sel=at;pv={s:at,p:0};up()}};i.click()};
+const paint1=paint;paint=function(el,t){const m=t.match(/^@media idb:(\w+) (\w+)/);el._m=m?.[1];if(!m)return paint1(el,t);el.textContent="";
+ (urls[m[1]]?Promise.resolve(urls[m[1]]):idb("readonly",s=>s.get(m[1])).then(b=>b&&(urls[m[1]]=URL.createObjectURL(b)))).then(u=>{if(el._m!==m[1]||!el.isConnected)return;if(!u){el.textContent="Berkas hanya ada di komputer operator";return}
+  const e=document.createElement(m[2]==="video"?"video":"img");e.src=u;e.style.cssText="max-width:100%;max-height:100%;object-fit:contain";if(m[2]==="video")e.autoplay=e.loop=e.muted=e.playsInline=true;el.append(e)})};
+const op4=operator;operator=function(){op4();app.querySelectorAll("[data-p]").forEach(b=>{const s=S.songs[sel];if(s?.text.startsWith("@media"))b.lastChild.textContent="\n"+(s.text.includes(" video")?"🎬 ":"🖼 ")+s.title})};
+const r3=render;render=function(){r3();if(view==="pemimpin"&&liveText().startsWith("@media"))paint($(".full>div"),liveText())};
+// Unggah media ke Supabase Storage agar tampil di semua perangkat
+const localMedia=A.media;
+A.media=()=>{if(!sb)return localMedia();
+ if(!user){if(confirm("Masuk dengan Google agar media tampil di semua perangkat?\nOK = masuk, Batal = simpan di komputer ini saja"))return cloud(false);return localMedia()}
+ const i=document.createElement("input");i.type="file";i.accept="image/*,video/mp4,video/webm,video/quicktime";i.multiple=true;
+ i.onchange=async()=>{const at=S.songs.length;notes.unshift("Mengunggah…");
+  for(const f of i.files){if(f.size>50*1024*1024){alert(f.name+": lebih dari 50 MB");continue}
+   const path=`${user.id}/${crypto.randomUUID()}.${f.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")}`,bk=sb.storage.from("media"),{error}=await bk.upload(path,f,{contentType:f.type});
+   if(error){alert(f.name+": gagal diunggah ("+error.message+")");continue}
+   S.songs.push({title:f.name,text:`@media ${bk.getPublicUrl(path).data.publicUrl} ${f.type.startsWith("video")?"video":"image"}`})}
+  if(S.songs.length>at){sel=at;pv={s:at,p:0};up();alert((S.songs.length-at)+" berkas terunggah")}};i.click()};
 if(view)render();
 </script><style>.st header{gap:5px;padding:0 8px}.st header h1{min-width:208px}header .find{width:247px;flex:0 1 247px}.st header .ic{min-width:32px;width:32px;height:32px;padding:0}.st header button{height:32px}.st header .dv{width:102px;justify-content:center;gap:10px}.st header [data-k=proy]{width:102px}.st header [data-k=kunci]:not(.ic){width:93px}.st header .out{margin-left:8px}
 .dv small::before{content:"";display:inline-block;width:6px;height:6px;border-radius:9px;background:#888;margin-right:3px}.dv.p small::before{background:#e33;box-shadow:0 0 0 1px #fff}
