@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="id"><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio Pelayanan</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <style>
@@ -350,5 +350,22 @@ Object.assign(A,{buka:()=>{const c=prompt("Kode sesi")?.trim().toUpperCase();if(
 const card=(t,d,b)=>`<div class="ck"><b>${t}</b><p>${d}</p>${b}</div>`;
 const sesiTab=()=>`<small>Sesi ini · <span style="opacity:.5">Download Offline</span></small><p>Sesi adalah satu ruang tayang. Proyektor, pemusik, dan HP masuk ke sesi lewat kode.</p><div class="row">${B("buka","Buka sesi…")}${B("sesibaru","Sesi baru")}</div>${card("Ruang pelayanan","Untuk tim gereja: operator lain membuka sesi lewat akun.","<button disabled>Tautkan (belum tersedia)</button>")}${card("Akun saya","Susunan tersimpan di akun Anda dan bisa dimuat di perangkat lain.",B("naik","Simpan susunan ke akun saya"))}`;
 const op2=operator;operator=function(){op2();if(tab==="sesi")$(".L").classList.add("sesi")};
+const op3=operator;operator=function(){op3();const q1=s=>app.querySelector(s),ins=(s,x,w="beforeend")=>q1(s)?.insertAdjacentHTML(w,x),ic=n=>`<i data-lucide="${n}"></i>`;
+ins('.ctl [data-k=go] span','<kbd>↵</kbd>');ins('.ctl [data-k=blank] span',' <kbd>B</kbd>');ins('.ctl [data-k=cam] span',' <kbd>K</kbd>');
+for(const s of["#liv","#pre"])ins(s,`<i class="cv">${ic("chevron-up")}</i>`);
+ins('.st>section .top','<div class="split"></div>',"afterend");
+ins('[data-rt=siap]','<i class="dot"></i>');
+const a1=q1('#a1>summary');if(a1)a1.innerHTML=`${ic("monitor-smartphone")}<b>Perangkat</b><span class="ex">${a1.querySelector(".ex").textContent}</span>${ic("info")}${ic("chevron-right")}`;
+ins('#a4 .ex','<em class="pro">PRO</em>');
+if(!S.songs[sel])app.querySelectorAll('.sh [data-k=edit],.sh [data-k=latar],.sh [data-k=pisah]').forEach(b=>b.disabled=true);
+window.lucide?.createIcons()};
+addEventListener('keydown',e=>{if(view!=='op'||$('dialog')?.open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='Delete')run('hapus');if(e.altKey&&e.key==='ArrowUp'){e.preventDefault();run('naikkan')}});
 if(view)render();
-</script></body></html>
+</script><style>.st header{gap:5px;padding:0 8px}.st header h1{min-width:208px}header .find{width:247px;flex:0 1 247px}.st header .ic{min-width:32px;width:32px;height:32px;padding:0}.st header button{height:32px}.st header .dv{width:102px;justify-content:center;gap:10px}.st header [data-k=proy]{width:102px}.st header [data-k=kunci]:not(.ic){width:93px}.st header .out{margin-left:8px}
+.dv small::before{content:"";display:inline-block;width:6px;height:6px;border-radius:9px;background:#888;margin-right:3px}.dv.p small::before{background:#e33;box-shadow:0 0 0 1px #fff}
+.split{height:28px;border-bottom:1px solid #2a2a2a;background:#1b1b1b;position:relative}.split::after{content:"";position:absolute;left:calc(50% - 27px);top:12px;width:54px;height:4px;border-radius:4px;background:#8290a5}.st .top{border:0;height:258px;box-sizing:border-box}
+.st .screen{position:relative;height:176px;aspect-ratio:auto;box-sizing:border-box}.st .pv .screen{height:81px}.st #pre{background-image:radial-gradient(at 65% 0,#2d4d86,transparent 70%)}.cv{position:absolute;right:6px;bottom:6px;border:1px solid #345;border-radius:4px;padding:2px 3px;display:flex;background:#0b1530}
+.st .ctl>button,.st .cm button{font-size:13.5px}.ctl>button{height:40px}.ctl kbd{margin-left:4px}
+.dot{width:7px;height:7px;border-radius:9px;background:#f0b429;margin-left:2px}.pro{font-style:normal;font-weight:700;background:#3b2b63;color:#c7b0ff;border-radius:3px;padding:2px 6px;margin-right:4px}
+.st .sw{appearance:none;width:32px;height:18px;border-radius:9px;background:#444;position:relative;margin:0 4px 0 0;padding:0}.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:9px;background:#fff}.sw:checked{background:#2864cc}.sw:checked::after{left:16px}
+.st .empty button{font-size:14px;padding:9px 15px}.st .tools button{white-space:nowrap;padding:4px 8px}.hd small{font-weight:700;font-size:13px;background:#29292b;padding:3px 9px;border-radius:4px}.L>.find>svg{background:#2864cc;border-radius:4px;padding:4px;width:23px;height:23px;box-sizing:border-box}.acc summary{height:47px;box-sizing:border-box;font-size:14px}.sh [data-k=naikkan],.sh [data-k=hapus]{display:none!important}</style><style>.st header{grid-area:2/2/3/4}.st .R{grid-area:3/3/4/4}.st header .find{flex:0 0 247px;box-sizing:border-box}.st .ctl span{white-space:nowrap}.st .ctl [data-k=blank]{padding:5px}.st .sh{height:66px;box-sizing:border-box}.st #gs{width:64px!important;height:25px;padding:0 4px}.st .empty.big{margin-top:68px;box-sizing:border-box;height:170px}</style><style>.st .ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.st .ctl [data-k=hide] span{white-space:normal;line-height:1.15}.st #gs{flex:none}</style><style>.st #gs{width:76px!important}</style></body></html>
