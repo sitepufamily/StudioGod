@@ -144,4 +144,93 @@ function render(){
 onhashchange=()=>location.reload();
 if(code){if(view==="op")S=load("s_"+code,blank());connect()}
 render();
+</script><style>.menu{position:relative}.menu summary{cursor:pointer;list-style:none}.menu div{position:absolute;z-index:9;background:#222;border:1px solid #444;min-width:190px;display:grid}.op details button{margin:3px}.grid.teks button,.grid.list button{aspect-ratio:auto;text-align:left}</style><script>
+// ===== Fitur lengkap layar operator =====
+let tab="rundown",rtab="siap",mode="grid",gs=170,lock=false,q="",hideL=false,hideR=false,notes=[],user=null,stream=null,midi="";
+const sb=SUPABASE_URL&&window.supabase?supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:"pkce"}}):null;
+sb?.auth.onAuthStateChange((_,s)=>{user=s?.user||null});
+const add=(title,text)=>{sel=S.songs.push({title,text})-1;pv={s:sel,p:0};up()};
+const chunk=(t,n)=>t.replace(/\r/g,"").split("\n").filter(x=>x.trim()).reduce((a,l,i)=>a+(i?(i%n?"\n":"\n\n"):"")+l,"");
+const pick=(accept,f)=>{const i=document.createElement("input");i.type="file";i.accept=accept;i.onchange=()=>i.files[0].text().then(t=>f(t,i.files[0].name)).catch(()=>alert("File tidak valid"));i.click()};
+function paint(el,t){const m=t.match(/^@media (https:\/\/\S+)/),c=t.match(/^@timer (\d+)/);
+  if(m){const v=/\.(mp4|webm|ogg)(\?|$)/i.test(m[1]),e=document.createElement(v?"video":"img");e.src=m[1];e.style.cssText="max-width:100%;max-height:100%";if(v)e.autoplay=e.loop=e.muted=true;el.replaceChildren(e)}
+  else if(c){el.dataset.t=(S.at||Date.now())+c[1]*60000;tick()}else el.textContent=t}
+function tick(){document.querySelectorAll("[data-t]").forEach(e=>{const s=Math.max(0,Math.round((e.dataset.t-Date.now())/1000));e.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")});const k=$("#clk");if(k)k.textContent=new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}
+setInterval(tick,1000);
+const show0=show;show=x=>{if(S.songs[x.s]){S.at=Date.now();show0(x)}};
+async function cam(){if(stream)return stream;try{return stream=await navigator.mediaDevices.getUserMedia({video:true})}catch{alert("Kamera tidak diizinkan/tidak ada")}}
+async function camBox(el){const s=await cam();if(!s)return;const v=document.createElement("video");v.srcObject=s;v.autoplay=v.muted=true;v.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1";el.style.isolation="isolate";if(getComputedStyle(el).position==="static")el.style.position="relative";el.prepend(v)}
+const render0=render;render=function(){render0();const el=$(".full")||$(".lt");if(view==="proyektor"||view==="obs"){if(el){paint(el,liveText());if(S.bgi&&!S.black&&view==="proyektor")el.style.background=`center/cover url("${encodeURI(S.bgi)}")`;if(S.cam&&view==="proyektor")camBox(el)}}};
+async function initMidi(){try{const a=await navigator.requestMIDIAccess();a.inputs.forEach(i=>i.onmidimessage=e=>{const[s,n,v]=e.data;if((s&240)===144&&v){if(n===60)step(-1);if(n===62)step(1);if(n===64){S.black=!S.black;up()}}});midi=a.inputs.size+" perangkat";operator()}catch{alert("MIDI tidak didukung/diizinkan")}}
+async function cloud(load_){if(!sb)return alert("Supabase belum diisi");if(!user)return sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
+  const t=sb.from("rundowns"),r=load_?await t.select("songs").eq("user_id",user.id).maybeSingle():await t.upsert({user_id:user.id,songs:S.songs});
+  if(r.error)return alert(r.error.message);if(!load_)return alert("Tersimpan di akun");if(r.data){S.songs=r.data.songs;S.live=null;sel=0;pv={s:0,p:0};up()}else alert("Akun belum punya setlist")}
+const A={
+ lagu:()=>edit(-1,"Lagu"),ayat:()=>edit(-1,"Ayat / Teks"),lit:()=>edit(-1,"Liturgi"),
+ dok:()=>pick(".txt",(t,n)=>add(n,chunk(t,4))),
+ media:()=>{const u=prompt("URL https foto atau video (mp4/webm)");if(u?.startsWith("https://"))add("Foto / Video","@media "+u.trim())},
+ misa:()=>{if(lock)return;["Ritus Pembuka","Liturgi Sabda","Liturgi Ekaristi","Ritus Komuni","Ritus Penutup"].forEach(t=>S.songs.push({title:t,text:t}));up()},
+ timer:()=>{const m=parseInt(prompt("Hitung mundur berapa menit?","5"));if(m>0)add("Hitung mundur","@timer "+m)},
+ akun:()=>cloud(true),naik:()=>cloud(false),
+ baru:()=>{if(confirm("Kosongkan susunan dan buat baru?")){S.songs=["Pembukaan","Pujian","Firman Tuhan","Penutup"].map(title=>({title,text:title}));S.live=null;sel=0;pv={s:0,p:0};up()}},
+ simpan:()=>{const n=prompt("Nama rundown",S.name);if(n){save("rd",[{n,songs:S.songs},...load("rd",[]).filter(x=>x.n!==n)]);alert("Disimpan")}},
+ saya:()=>{const l=load("rd",[]),i=prompt("Ketik nomor:\n"+l.map((x,i)=>i+1+". "+x.n).join("\n"))-1;if(l[i]){S.songs=l[i].songs;S.live=null;sel=0;pv={s:0,p:0};up()}},
+ katalog:()=>pick(".json",t=>{const d=JSON.parse(t).filter(x=>x.title&&x.text);save("kat",d);operator();alert(d.length+" lagu diimpor")}),
+ edit:()=>S.songs[sel]&&edit(sel),
+ hapus:()=>{if(S.songs[sel]&&confirm("Hapus item ini?")){S.songs.splice(sel,1);S.live=null;sel=0;pv={s:0,p:0};up()}},
+ naikkan:()=>{if(!sel)return;[S.songs[sel-1],S.songs[sel]]=[S.songs[sel],S.songs[sel-1]];sel--;S.live=null;pv={s:sel,p:0};up()},
+ pisah:()=>{const n=parseInt(prompt("Baris per slide","2"));if(n>0&&S.songs[sel]){S.songs[sel].text=chunk(S.songs[sel].text,n);S.live=null;pv={s:sel,p:0};up()}},
+ latar:()=>{const u=prompt("URL https gambar latar (kosong = warna)",S.bgi||"");if(u!==null){S.bgi=u.startsWith("https://")?u:"";up()}},
+ prev:()=>step(-1),next:()=>step(1),go:()=>show(pv),blank:()=>{S.black=!S.black;up()},hide:()=>{S.hide=!S.hide;up()},
+ cam:async()=>{if(!S.cam&&!await cam())return;S.cam=!S.cam;up()},midi:initMidi,
+ kunci:()=>{lock=!lock;operator()},full:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(),
+ help:()=>alert("← → ganti slide\nEnter tayangkan\nB blank, H sembunyikan\nK kamera\n1-9 slide ke-n\nC reff, J pilih item\nCtrl+K cari\nMIDI: C4 mundur, D4 maju, E4 blank"),
+ notif:()=>alert(notes.join("\n")||"Belum ada notifikasi"),
+ out:async()=>{await sb?.auth.signOut();location.hash=""},
+ kiri:()=>{hideL=!hideL;operator()},kanan:()=>{hideR=!hideR;operator()},
+ pemusik:()=>open("#musik/"+code),proy:()=>open("#proyektor/"+code),obs:()=>open("#obs/"+code),
+ salin:()=>navigator.clipboard.writeText(code),beranda:()=>location.hash=""};
+const LOCKED="lagu ayat lit dok media misa timer akun baru saya edit hapus naikkan pisah".split(" ");
+const run=k=>{if(lock&&LOCKED.includes(k))return alert("Mode Live: pengeditan dikunci");A[k]()};
+const B=(k,l,c="")=>`<button class="${c}" data-k="${k}">${l}</button>`;
+const on_=r=>Date.now()-(seen[r]||0)<12000;
+status=function(){["proyektor","musik"].forEach(r=>{const e=$("#st-"+r),v=on_(r)?"Terhubung":"Terputus";if(e&&e.textContent!==v){if(e.textContent)notes.unshift(r+": "+v);e.textContent=v}})};
+function results(){const k=q.toLowerCase(),r=k?[...S.songs.map((x,i)=>({...x,i})),...load("kat",[])].filter(x=>(x.title+x.text).toLowerCase().includes(k)).slice(0,8):[];
+  const box=$("#res");box.innerHTML=r.map((x,i)=>`<button class="w" data-r="${i}">${x.i===undefined?"+ ":""}${esc(x.title)}</button>`).join("");
+  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{const x=r[b.dataset.r];q="";if(x.i!==undefined){sel=x.i;pv={s:sel,p:0};operator()}else if(!lock)add(x.title,x.text)})}
+operator=function(){
+ const song=S.songs[sel],dev=["proyektor","musik"].filter(on_).join(", ")||"belum ada";
+ const menu={Sesi:"beranda salin simpan saya naik akun",Tambah:"lagu ayat dok media lit misa timer katalog",Tayang:"go prev next blank hide cam",Layar:"proy pemusik obs full",Tampilan:"kiri kanan latar",Bantuan:"help"};
+ const nm={beranda:"Beranda",salin:"Salin kode sesi",simpan:"Simpan rundown",saya:"Rundown Saya",naik:"Simpan ke akun",akun:"Setlist dari akun",lagu:"Lagu",ayat:"Ayat / Teks",dok:"Dokumen",media:"Foto / Video",lit:"Liturgi",misa:"Misa (TPE)",timer:"Hitung Mundur",katalog:"Impor katalog",go:"Tayangkan",prev:"Sebelumnya",next:"Berikutnya",blank:"Blank",hide:"Sembunyikan teks",cam:"Kamera",proy:"Proyektor",pemusik:"Pemusik",obs:"OBS",full:"Layar penuh",kiri:"Panel kiri",kanan:"Panel kanan",latar:"Tema / latar",help:"Pintasan"};
+ const many=s=>s.split(" ").map(k=>B(k,nm[k])).join("");
+ const right={siap:`<details open><summary>Perangkat: ${dev}</summary>${many("proy pemusik")}</details><details><summary>Tampilan Global</summary>Latar <input type="color" id="bg" value="${esc(S.bg||"#000000")}"> Teks <select id="sz">${[["4","Kecil"],["5","Sedang"],["6.5","Besar"]].map(([v,l])=>`<option value="${v}" ${(S.size||"5")===v?"selected":""}>${l}</option>`).join("")}</select>${B("latar","Gambar latar")}</details><details><summary>Pengaturan Kamera</summary>${B("cam",S.cam?"Matikan kamera":"Nyalakan kamera")}<p class="mut">Memakai kamera perangkat yang membuka Proyektor.</p></details><details><summary>Kontrol MIDI ${midi}</summary>${B("midi","Sambungkan MIDI")}</details><details><summary>Siaran (OBS)</summary>${B("obs","Buka lower-third")}</details>`,panel:many("kiri kanan full help"),layar:many("proy pemusik obs")};
+ app.innerHTML=`<div class="op" style="grid-template-columns:${hideL?0:"250px"} 1fr ${hideR?0:"260px"}">
+ <header style="flex-wrap:wrap"><b>Studio</b>${Object.entries(menu).map(([m,v])=>`<details class="menu"><summary>${m}</summary><div>${many(v)}</div></details>`).join("")}<b>${esc(S.name)}</b><input id="cari" placeholder="Cari lagu, ayat… (Ctrl K)" value="${esc(q)}" style="width:200px">
+ ${B("kunci","🛡",lock?"on":"")}${B("kunci",lock?"● Mode Live":"○ Mode Live",lock?"on":"")}${B("pemusik",'Pemusik <small id="st-musik"></small>')}${B("proy",'Proyektor <small id="st-proyektor"></small>',"p")}${B("notif","🔔")}${B("help","?")}${B("full","⛶")}${B("kanan","⚙")}${B("akun",user?"👤 "+esc(user.email):"👤 Masuk")}${B("out","⎋")}</header>
+ <aside style="${hideL?"visibility:hidden":""}"><div class="row"><button data-tab="sesi">Sesi</button><button data-tab="rundown">Rundown</button></div><div id="res"></div>
+ ${tab==="sesi"?load("sesi",[]).map(s=>`<p><a href="#op/${esc(s.code)}">${esc(s.name)}</a></p>`).join(""):`<b>Susunan ibadah</b> <small>${S.songs.length} item</small>${S.songs.map((s,i)=>`<button class="w ${i===sel?"on":""}" data-s="${i}">${i+1}. ${esc(s.title)}</button>`).join("")||"<p>Susunan masih kosong.</p>"}<div class="row">${B("lagu","+")}${B("simpan","💾")}${B("baru","+ Buat Rundown","p")}${many("saya ayat dok media lit misa timer akun katalog")}</div>`}</aside>
+ <section><div class="top"><div>Sedang tayang<div class="screen" id="liv" style="background:${S.black?"#000":esc(S.bg||"#000")}"></div></div><div><div class="row">${B("prev","‹")}${B("next","›")}</div>${B("go","▷ Tayangkan preview","p w")}${B("blank","Blank (B)",S.black?"w on":"w")}${B("hide","Sembunyikan teks (H)",S.hide?"w on":"w")}${B("cam","Kamera (K)",S.cam?"w on":"w")}</div><div>Preview<div class="screen" id="pre" style="background:${esc(S.bg||"#0b1c40")}"></div></div></div>
+ <h2>Daftar slide</h2><div class="row"><button data-m="grid">▦</button><button data-m="teks">☰ Teks</button><button data-m="list">≡ Daftar</button><select id="gs" style="width:auto">${[[120,"Kecil"],[170,"Sedang"],[260,"Besar"]].map(([v,l])=>`<option value="${v}" ${gs==v?"selected":""}>${l}</option>`).join("")}</select>${B("edit","Edit item")}${B("latar","Tema / latar")}${B("pisah","Pemisah slide")}${B("naikkan","Naikkan")}${B("hapus","Hapus")}</div>
+ <div class="grid ${mode}" style="grid-template-columns:${mode==="grid"?`repeat(auto-fill,minmax(${gs}px,1fr))`:"1fr"}">${song?parts(song.text).map((t,p)=>`<button data-p="${p}" class="${S.live?.s===sel&&S.live?.p===p?"on":""}"><small>${p+1}. ${esc(label(t,p))}</small>${mode==="list"?"":"\n"+esc(lyric(t))}</button>`).join(""):"<p>Belum ada slide.</p>"}</div></section>
+ <aside style="${hideR?"visibility:hidden":""}"><div class="row"><button data-rt="siap">Persiapan</button><button data-rt="panel">Panel</button><button data-rt="layar">Layar</button></div>${right[rtab]}</aside>
+ <footer>● ${sb?"Antarperangkat":"Satu browser"} <span>Sesi ${esc(code)}</span><span>Perangkat: ${dev}</span><span style="flex:1">Susunan ${S.songs.length} item</span><span id="clk"></span></footer></div>
+ <dialog><h2>Item ibadah</h2><input id="t" placeholder="Judul"><textarea id="x" rows="10"></textarea><p class="mut">Baris kosong memisahkan slide.</p><div class="row"><button class="p" id="ok">Simpan</button><button onclick="this.closest('dialog').close()">Batal</button></div></dialog>`;
+ paint($("#liv"),liveText());paint($("#pre"),slideText(pv));if(S.cam)camBox($("#liv"));
+ const all=(s,f)=>app.querySelectorAll(s).forEach(f);
+ all("[data-k]",b=>b.onclick=()=>run(b.dataset.k));
+ all("[data-s]",b=>b.onclick=()=>{sel=+b.dataset.s;pv={s:sel,p:0};operator()});
+ all("[data-p]",b=>b.onclick=()=>{const x={s:sel,p:+b.dataset.p};if(pv.s===x.s&&pv.p===x.p)return show(x);pv=x;paint($("#pre"),slideText(x))});
+ all("[data-tab]",b=>b.onclick=()=>{tab=b.dataset.tab;operator()});all("[data-rt]",b=>b.onclick=()=>{rtab=b.dataset.rt;operator()});all("[data-m]",b=>b.onclick=()=>{mode=b.dataset.m;operator()});
+ $("#gs").onchange=e=>{gs=+e.target.value;operator()};$("#cari").oninput=e=>{q=e.target.value;results()};results();
+ if($("#bg")){$("#bg").onchange=e=>{S.bg=e.target.value;up()};$("#sz").onchange=e=>{S.size=e.target.value;up()}}
+ status();tick();
+};
+addEventListener("keydown",e=>{if(view!=="op"||$("dialog")?.open)return;const k=e.key.toLowerCase();
+ if((e.ctrlKey||e.metaKey)&&k==="k"){e.preventDefault();return $("#cari").focus()}
+ if(e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(k==="k")run("cam");
+ if(/^[1-9]$/.test(k)&&parts(S.songs[sel]?.text||"")[k-1])show({s:sel,p:k-1});
+ if(k==="c"&&S.songs[sel]){const p=parts(S.songs[sel].text).findIndex((t,i)=>/reff|chorus/i.test(label(t,i)));if(p>=0)show({s:sel,p})}
+ if(k==="j"){const n=prompt("Lompat ke item nomor?")-1;if(S.songs[n]){sel=n;pv={s:n,p:0};operator()}}});
+if(view)render();
 </script></body></html>
