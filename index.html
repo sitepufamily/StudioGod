@@ -402,3 +402,58 @@ if(view)render();
 .dot{width:7px;height:7px;border-radius:9px;background:#f0b429;margin-left:2px}.pro{font-style:normal;font-weight:700;background:#3b2b63;color:#c7b0ff;border-radius:3px;padding:2px 6px;margin-right:4px}
 .st .sw{appearance:none;width:32px;height:18px;border-radius:9px;background:#444;position:relative;margin:0 4px 0 0;padding:0}.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:9px;background:#fff}.sw:checked{background:#2864cc}.sw:checked::after{left:16px}
 .st .empty button{font-size:14px;padding:9px 15px}.st .tools button{white-space:nowrap;padding:4px 8px}.hd small{font-weight:700;font-size:13px;background:#29292b;padding:3px 9px;border-radius:4px}.L>.find>svg{background:#2864cc;border-radius:4px;padding:4px;width:23px;height:23px;box-sizing:border-box}.acc summary{height:47px;box-sizing:border-box;font-size:14px}.sh [data-k=naikkan],.sh [data-k=hapus]{display:none!important}</style><style>.st header{grid-area:2/2/3/4}.st .R{grid-area:3/3/4/4}.st header .find{flex:0 0 247px;box-sizing:border-box}.st .ctl span{white-space:nowrap}.st .ctl [data-k=blank]{padding:5px}.st .sh{height:66px;box-sizing:border-box}.st #gs{width:64px!important;height:25px;padding:0 4px}.st .empty.big{margin-top:68px;box-sizing:border-box;height:170px}</style><style>.st .ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.st .ctl [data-k=hide] span{white-space:normal;line-height:1.15}.st #gs{flex:none}</style><style>.st #gs{width:76px!important}</style></body></html>
+<style>
+.mh{align-items:center;gap:14px}.mh>div{flex:1}
+.lays{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}.lays label{border:1px solid #3c3c40;border-radius:5px;padding:5px;text-align:center;font-weight:600;cursor:pointer}.lays label:has(:checked){border-color:#2864cc;background:#1d2a44}.lays input{position:absolute;opacity:0}
+.th{display:block;height:68px;border-radius:4px;background:#13294d;margin-bottom:5px;position:relative;overflow:hidden}.th i,.th b{position:absolute;display:block}.th i{height:4px;border-radius:2px;background:#dde5f2}.th b{background:#2c3950;color:#eee;display:flex;align-items:center;justify-content:center;font-size:18px}
+.tl label{display:inline-flex!important;align-items:center;gap:5px;margin:6px 9px 0 0}.tl input{width:auto;flex:none}.tl button{padding:4px 10px}
+.lays input{width:auto}.mhi{width:43px;height:43px;border:1px solid #6f90bd;border-radius:4px;display:flex;align-items:center;justify-content:center;flex:none;font-size:22px}.cols2{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3vw;text-align:left}
+</style><script>
+const VERS=["TB","BIS","TL","AYT","FAYH","TSI","AGS"];
+// Terjemahan offline disimpan di IndexedDB (localStorage terlalu kecil untuk satu Alkitab).
+const bdb=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open("alkitab",1);o.onupgradeneeded=()=>o.result.createObjectStore("v");o.onerror=()=>no(o.error);o.onsuccess=()=>{const q=fn(o.result.transaction("v",mode).objectStore("v"));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}});
+const bk=s=>s.toLowerCase().replace(/[.\s]/g,"");
+function parseRef(r){const m=r.trim().match(/^(.+?)\s*(\d+)\s*:\s*(\d+)(?:\s*-\s*(\d+))?$/);return m&&{book:bk(m[1]),c:+m[2],a:+m[3],b:+(m[4]||m[3])}}
+async function verses(ver,ref){
+  const q=parseRef(ref),db=await bdb("readonly",s=>s.get(ver)).catch(()=>null);
+  if(db){if(!q)throw"Format referensi: Kitab pasal:ayat, mis. Yohanes 3:16-18";const out=[];for(let n=q.a;n<=q.b;n++){const t=db[q.book+" "+q.c+":"+n];if(t)out.push([n,t])}if(!out.length)throw`Ayat tidak ada di berkas ${ver}. Nama kitab harus sama dengan di berkas.`;return out}
+  if(ver!=="AYT")throw`${ver} belum ada. Impor dulu lewat "Alkitab offline".`;
+  const res=await fetch("/api/ayat?p="+encodeURIComponent(ref));
+  if(!res.ok)throw"Gagal mengambil ayat ("+res.status+"). Pastikan api/ayat.js sudah diunggah.";
+  const out=[];for(const g of await res.json())for(const b of Object.values(g.res||{}))for(const c of Object.values(b.data||{}))for(const x of Object.values(c))out.push([+x.verse,x.text]);
+  if(!out.length)throw"Ayat tidak ditemukan";return out}
+const thumb=k=>{const ln=(x,y,w)=>`<i style="left:${x}%;top:${y}px;width:${w}%"></i>`,cm=s=>`<b style="${s}">📹</b>`;
+  return`<span class="th">${{samping:ln(12,20,74)+ln(12,30,74)+ln(12,40,50),penuh:cm("inset:0"),sisi:cm("inset:0 43% 0 0")+ln(65,22,28)+ln(65,32,28)+ln(65,42,20),bawah:cm("inset:0 0 24px 0")+ln(10,50,80)+ln(10,58,80),sudut:ln(10,18,55)+ln(10,28,55)+ln(10,38,35)+cm("right:6px;bottom:6px;width:40px;height:24px;border:1px solid #fff")}[k]}</span>`};
+function toSlides(x){const l=x.split("\n").map(s=>s.trim()).filter(Boolean),n=l.some(s=>s.includes("‖"))?1:2,out=[];for(let i=0;i<l.length;i+=n)out.push(l.slice(i,i+n).join("\n"));return out}
+A.ayat=()=>{
+  const d=modal("Tambah ayat / teks","Ayat Alkitab, pengumuman, atau teks bebas untuk layar.",
+  F_("Jenis",`<select name="j">${opt(["Ayat Alkitab","Pengumuman","Teks bebas"])}</select>`)+
+  F_("Referensi ayat",`<div class="row" style="flex-wrap:nowrap"><input name="r" placeholder="mis. Yohanes 3:16-18"><button class="p" data-ambil>📖 Ambil ayat</button><button data-ext title="Buka di Alkitab SABDA">↗</button></div>`)+
+  `<div class="tl" style="margin-bottom:11px">Terjemahan <small>(centang 2–3 untuk tampil berdampingan di layar)</small><br>${VERS.map(x=>`<label><input type="checkbox" value="${x}" ${x==="AYT"?"checked":""}> <b>${x}</b></label>`).join("")}<button data-off>Alkitab offline</button><input type="file" data-file accept=".txt" hidden></div>`+
+  F_("Judul",`<input name="t">`,"<br>(opsional, tampil sebagai keterangan)")+
+  F_("Isi teks",`<textarea name="x" rows="9" placeholder="Tempel ayat atau teks di sini. Baris yang diawali nomor ayat (16, 17, …) dipisah otomatis."></textarea>`)+
+  `<p data-n></p>`+
+  F_("Slide kamera",`<p>Menambah kotak Kamera di Daftar Slide item ini. Tombol Kamera (K) juga memakai tata letak ini saat item ini tayang.</p><div class="lays">${Object.entries(LAY).map(([k,l],i)=>`<label>${thumb(k)}${l}<input type="radio" name="c" value="${k}" ${i?"":"checked"}></label>`).join("")}</div>`),
+  d=>{const s=toSlides(v(d,"x"));if(!s.length)return;const t=v(d,"t")||v(d,"r")||v(d,"j");return[{title:t,text:[...s,"@kamera"].join("\n\n"),layout:d.querySelector("[name=c]:checked").value}]});
+  d.querySelector(".mh").insertAdjacentHTML("afterbegin",`<span class="mhi">🗎</span>`);
+  const x=d.querySelector("[name=x]"),count=()=>{const n=toSlides(x.value).length;d.querySelector("[data-n]").textContent=n?`→ ${n} slide`+(x.value.includes("‖")?" (1 ayat per slide)":" (2 baris per slide)"):""};
+  x.oninput=count;
+  d.querySelector("[data-ext]").onclick=()=>open("https://alkitab.sabda.org/passage.php?passage="+encodeURIComponent(v(d,"r")));
+  d.querySelector("[data-ambil]").onclick=async e=>{const r=v(d,"r"),pick=[...d.querySelectorAll(".tl input:checked")].map(c=>c.value),b=e.target;
+    if(!r||!pick.length)return alert("Isi referensi dan centang terjemahan");if(pick.length>3)return alert("Maksimal 3 terjemahan");b.disabled=true;
+    try{const all=await Promise.all(pick.map(p=>verses(p,r)));
+      x.value=all[0].map(([n,t],i)=>pick.length===1?`${n} ${t}`:all.map((a,j)=>`${n} ${a[i]?.[1]||""} (${pick[j]})`).join(" ‖ ")).join("\n");
+      if(!v(d,"t"))d.querySelector("[name=t]").value=`${r} (${pick.join(", ")})`;count()}
+    catch(err){alert(err.message||err)}b.disabled=false};
+  const file=d.querySelector("[data-file]");let ver;
+  d.querySelector("[data-off]").onclick=()=>{ver=(prompt("Impor terjemahan yang mana? "+VERS.join(", "))||"").toUpperCase();if(VERS.includes(ver))file.click()};
+  file.onchange=async()=>{const o={};for(const l of (await file.files[0].text()).split("\n")){const m=l.trim().match(/^(.+?)\s+(\d+):(\d+)\s+(.+)$/);if(m)o[bk(m[1])+" "+m[2]+":"+m[3]]=m[4]}
+    const n=Object.keys(o).length;if(!n)return alert("Tidak ada baris berformat: Yohanes 3:16 teks ayat");await bdb("readwrite",s=>s.put(o,ver));alert(`${ver}: ${n} ayat tersimpan di browser ini`)};
+};
+const paintAyat=paint;paint=function(el,t){if(t.trim()==="@kamera")return paintAyat(el,"");
+  if(!t.includes("‖"))return paintAyat(el,t);
+  el.innerHTML=t.split("\n").map(l=>`<div class="cols2">${l.split("‖").map(c=>`<div>${esc(c.trim())}</div>`).join("")}</div>`).join("")};
+// Slide Kamera menyalakan kamera, lalu mengembalikan keadaan semula saat pindah slide.
+let camBefore=null;const showAyat=show;show=function(z){const t=parts(S.songs[z.s]?.text||"")[z.p]||"";
+  if(t==="@kamera"){if(camBefore===null)camBefore=!!S.cam;S.cam=true}else if(camBefore!==null){S.cam=camBefore;camBefore=null}showAyat(z)};
+</script>
