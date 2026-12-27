@@ -67,7 +67,7 @@ function connect(){
   }
 }
 // Format lagu: baris kosong memisahkan bagian; chord ditulis [G] di depan suku kata.
-const parts=t=>t.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).flatMap(b=>{if(b.startsWith("@"))return[b];const l=b.split("\n"),head=l[0].startsWith("#")?l.shift():"",n=+S.tg?.lines||2,o=[];for(let i=0;i<l.length;i+=n)o.push(l.slice(i,i+n).join("\n"));if(head)o[0]=head+"\n"+(o[0]||"");return o});
+const parts=t=>t.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).filter((b,_,all)=>!(b==="@kamera"&&S.kam?.slide===false&&all.length>1)).flatMap(b=>{if(b.startsWith("@"))return[b];const l=b.split("\n"),head=l[0].startsWith("#")?l.shift():"",n=+S.tg?.lines||2,o=[];for(let i=0;i<l.length;i+=n)o.push(l.slice(i,i+n).join("\n"));if(head)o[0]=head+"\n"+(o[0]||"");return o});
 const lyric=t=>t.replace(/\[[^\]]*\]/g,"").replace(/^#.*\n?/,"");
 const label=(t,i)=>t.startsWith("#")?t.split("\n")[0].slice(1).trim():"Bagian "+(i+1);
 const N=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"], F={Db:"C#",Eb:"D#",Gb:"F#",Ab:"G#",Bb:"A#"};
@@ -793,4 +793,27 @@ if(view==="op")operator();else if(view==="proyektor")render();
 .tgx select,.tgx .wide{width:100%;box-sizing:border-box}.tgx .wide{margin-top:6px}
 .tg-an{display:flex;align-items:center;gap:8px;border:1px solid #383838;border-radius:4px;padding:6px}.tg-an .tg-sm{background:#13294f;color:#fff;border-radius:3px;font:700 9px system-ui;text-align:center;padding:14px 10px}.tg-an span:nth-child(2){flex:1;font-size:12px}.tg-an small{display:block;opacity:.7}
 .tg-rg{display:flex;gap:8px;align-items:center}.tg-rg input{flex:1}
+</style>
+
+<script>
+const kam=()=>({trans:"Dissolve · Silang",dur:"0.6",fb:"Nonaktif",slide:true,...S.kam});
+function camPanel(){const box=$("#a3>div");if(box&&!box.querySelector(".kmx")){const k=kam(),sel=(n,key,list)=>`<label><span>${n}</span><select data-km="${key}">${list.map(([v,l])=>`<option value="${v}" ${k[key]===v?"selected":""}>${l}</option>`).join("")}</select></label>`;
+  box.innerHTML=`<div class="kmx">${sel("Transisi","trans",["Dissolve · Silang","Fade lewat hitam","Potong langsung"].map(x=>[x,x]))}${sel("Durasi","dur",[["0.3","Pudar 0,3 detik"],["0.6","Pudar 0,6 detik"],["1","Pudar 1 detik"],["2","Pudar 2 detik"]])}${sel("Cadangan otomatis","fb",[["Nonaktif","Nonaktif"],["Latar tema","Latar tema"]])}
+  <label class="ck2"><input type="checkbox" data-km="slide" ${k.slide?"checked":""}><span><b>Slide kamera di Daftar Slide</b><small>Ayat, Teks, Pengumuman, Liturgi, Misa, Hitung mundur. Matikan bila gereja tidak memakai kamera.</small></span></label>
+  <details ${open_.ndi?"open":""}><summary>NDI · Sumber dan siaran <u>PRO</u></summary><small>Belum tersedia: browser tidak bisa mengirim atau menerima NDI secara langsung. Untuk siaran, pakai Siaran (OBS).</small></details></div>`;
+  box.querySelectorAll("[data-km]").forEach(e=>e.onchange=()=>{S.kam={...kam(),[e.dataset.km]:e.type==="checkbox"?e.checked:e.value};up()});
+  const n=box.querySelector("details");n.ontoggle=()=>open_.ndi=n.open}
+  const s=S.songs[sel],grid=$("[data-p]")?.parentNode;
+  if(grid&&s&&kindOf(s)!=="Lagu"&&kam().slide&&!/^@kamera/m.test(s.text)){const b=document.createElement("button");b.textContent="Kamera";b.className=S.cam?"on":"";b.onclick=()=>run("cam");grid.append(b)}}
+const opK=operator;operator=function(){const y=$(".R")?.scrollTop||0;opK();camPanel();if($(".R"))$(".R").scrollTop=y};
+let camWas=false;
+const rK=render;render=function(){rK();const el=$(".full");if(view!=="proyektor"||!el)return;const on=!!S.cam&&!S.black,k=kam();
+  if(on!==camWas&&k.trans!=="Potong langsung")el.animate(k.trans==="Fade lewat hitam"?[{filter:"brightness(0)"},{filter:"brightness(1)"}]:[{opacity:0},{opacity:1}],k.dur*1000);
+  camWas=on;
+  if(on&&k.fb==="Latar tema")cam().then(s=>s?.getVideoTracks().forEach(t=>t.onended=()=>{stream=null;document.querySelectorAll("video").forEach(v=>v.srcObject&&v.remove())}))};
+if(view==="op")operator();
+</script>
+<style>
+.kmx{width:100%;background:#242427;border-radius:4px;padding:10px;box-sizing:border-box;font-size:12px}.kmx label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.kmx label.ck2{justify-content:flex-start;align-items:flex-start;border-top:1px solid #444;padding-top:10px;margin-top:4px}.kmx input[type=checkbox]{appearance:auto;display:inline-block;opacity:1;position:static;width:14px;height:14px;flex:none;margin:1px 0 0}.kmx small{display:block;opacity:.75;margin-top:3px}.kmx summary{cursor:pointer;font-weight:700}.kmx u{text-decoration:none;font:700 9px system-ui;background:#3b2a5c;color:#cdb4ff;border-radius:3px;padding:1px 5px}
 </style>
